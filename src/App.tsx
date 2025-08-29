@@ -1,4 +1,3 @@
-import React, { useEffect, useRef, useState } from 'react';
 import { marked } from 'marked';
 import './App.css';
 import { jsPDF } from 'jspdf';
