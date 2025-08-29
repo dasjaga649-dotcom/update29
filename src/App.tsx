@@ -474,10 +474,6 @@ function App() {
   };
 
 
-  const handleNavigation = (page: 'client' | 'chat') => {
-    setCurrentPage(page);
-    setShowMenu(false);
-  };
 
   if (currentPage === 'client') {
     return (
