@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { marked } from 'marked';
 import './App.css';
-import Navigation from './components/Navigation';
 import { jsPDF } from 'jspdf';
 import html2canvas from 'html2canvas';
 import { Document as DocxDocument, Packer, Paragraph, Table as DocxTable, ImageRun } from 'docx';
@@ -483,7 +483,7 @@ function App() {
   if (currentPage === 'client') {
     return (
       <div className="client-page">
-        <Navigation currentPage={currentPage} onNavigate={handleNavigation} />
+        
 
         {/* Main Content */}
         <main className="client-main">
@@ -555,7 +555,7 @@ function App() {
   // Chat Page
   return (
     <div className="bg-white body" id='body'>
-      <Navigation currentPage={currentPage} onNavigate={handleNavigation} />
+      
       {/* Chat History Panel */}
       <div id="chat-history" className="chat-history-container">
         {messages.map((message) => (
