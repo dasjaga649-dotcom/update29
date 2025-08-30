@@ -1051,72 +1051,49 @@ const MessageActions: React.FC<{
 
   const generateMarkdown = async () => {
     try {
-      const buildExportHtml = (): string => {
-        const htmlAnswer = safeRenderMarkdown(
-          renderIcons(
-            renderTables(message.text || '', message.response?.tables || [])
-          )
-        );
-        const relatedImages = (message.response?.related_content || [])
-          .filter(i => i.image)
-          .map(i => `<div style="margin: 10px 0;"><div style="font-weight:600;color:#374151;margin-bottom:6px;">${i.title}</div><img src="${i.image}" alt="${i.title}" style="max-width:100%;height:auto;border:1px solid #e5e7eb;border-radius:8px"/></div>`)
-          .join('');
-        const files = (message.response?.file_links || [])
-          .map(f => `<div style="margin:6px 0;"><span>📄 </span><a href="${f.url}" target="_blank" style="color:#2563eb;text-decoration:none;">${f.title}</a></div>`)
-          .join('');
-        const pages = (message.response?.related_content || [])
-          .map(p => `<div style="margin:6px 0;"><span>🔗 </span><a href="${p.url}" target="_blank" style="color:#2563eb;text-decoration:none;">${p.title}</a></div>`)
-          .join('');
-        return `
-          <div style="padding:24px; font-family: Arial, Helvetica, sans-serif; color:#1f2937; background:#fff;">
-            ${message.query ? `<h1 style="font-size:18px;margin:0 0 16px 0;color:#111827;">${message.query}</h1>` : ''}
-            <div class="answer-block">${htmlAnswer}</div>
-            ${relatedImages ? `<h2 style="font-size:16px;margin:18px 0 8px 0;color:#111827;">Related Images</h2>${relatedImages}` : ''}
-            ${files ? `<h2 style="font-size:16px;margin:18px 0 8px 0;color:#111827;">Files</h2>${files}` : ''}
-            ${pages ? `<h2 style="font-size:16px;margin:18px 0 8px 0;color:#111827;">Related Pages</h2>${pages}` : ''}
-          </div>
-        `;
+      const tablesToMarkdown = (tbl: Table): string => {
+        const header = tbl.headers?.length ? `${tbl.headers.join(' | ')}\n${tbl.headers.map(() => '---').join(' | ')}` : '';
+        const rows = tbl.rows.map(r => r.join(' | ')).join('\n');
+        const body = [header, rows].filter(Boolean).join('\n');
+        return body ? `\n\n${tbl.title ? `**${tbl.title}**\n` : ''}${body}\n` : '';
       };
-      const createTempContainer = (html: string): HTMLDivElement => {
-        const el = document.createElement('div');
-        el.style.position = 'fixed';
-        el.style.left = '-10000px';
-        el.style.top = '0';
-        el.style.width = '800px';
-        el.innerHTML = html;
-        document.body.appendChild(el);
-        return el;
-      };
-      const inlineImages = async (root: HTMLElement) => {
-        const imgs = Array.from(root.querySelectorAll('img')) as HTMLImageElement[];
-        const fallback = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="64" height="24" viewBox="0 0 64 24"><rect width="64" height="24" fill="%23f3f4f6"/><text x="8" y="16" font-size="12" fill="%236b7280">Image</text></svg>';
-        await Promise.all(
-          imgs.map(async (img) => {
-            const src = img.getAttribute('src') || '';
-            const proxied = getExportableImageUrl(src);
-            img.src = proxied;
-            await new Promise<void>((resolve) => {
-              img.onload = () => resolve();
-              img.onerror = () => { img.src = fallback; resolve(); };
-            });
-          })
-        );
-      };
-      const html = buildExportHtml();
-      const container = createTempContainer(html);
-      await inlineImages(container);
-      const canvas = await html2canvas(container, { scale: 2, useCORS: true });
-      const dataUrl = canvas.toDataURL('image/png');
-      document.body.removeChild(container);
 
-      let markdown = `![${message.query || 'Husqy response'}](${dataUrl})\n\n`;
-      if (message.response?.file_links?.length) {
-        markdown += '## Files\n\n';
-        message.response.file_links.forEach(link => { markdown += `- [${link.title}](${link.url})\n`; });
+      let answerMd = preprocessResponse(message.text || '').replace(/\[ICON:.*?\]/g, '');
+
+      if (message.response?.tables && message.response.tables.length) {
+        let replaced = false;
+        message.response.tables.forEach(tbl => {
+          const ph = `[TABLE:${tbl.title}]`;
+          if (answerMd.includes(ph)) {
+            answerMd = answerMd.replace(ph, tablesToMarkdown(tbl));
+            replaced = true;
+          }
+        });
+        if (!replaced) {
+          answerMd += '\n' + message.response.tables.map(tablesToMarkdown).join('\n');
+        }
       }
+
+      let markdown = '';
+      if (message.query) markdown += `# ${message.query}\n\n`;
+      markdown += `${answerMd.trim()}\n`;
+
       if (message.response?.related_content?.length) {
-        markdown += '\n## Related Pages\n\n';
-        message.response.related_content.forEach(item => { markdown += `- [${item.title}](${item.url})\n`; });
+        const imgs = message.response.related_content.filter(i => i.image);
+        if (imgs.length) {
+          markdown += `\n## Related Images\n\n`;
+          imgs.forEach(i => { markdown += `![${i.title}](${i.image})\n\n`; });
+        }
+        const pages = message.response.related_content.filter(i => !i.image);
+        if (pages.length) {
+          markdown += `\n## Related Pages\n\n`;
+          pages.forEach(p => { markdown += `- [${p.title}](${p.url})\n`; });
+        }
+      }
+
+      if (message.response?.file_links?.length) {
+        markdown += `\n## Files\n\n`;
+        message.response.file_links.forEach(link => { markdown += `- [${link.title}](${link.url})\n`; });
       }
 
       const blob = new Blob([markdown], { type: 'text/markdown' });
