@@ -1615,7 +1615,7 @@ const AnswerGifSmart: React.FC<{ query?: string; answer?: string; related?: Rela
     const stop = new Set(['the','a','an','and','or','for','of','to','is','in','on','with','at','by','from','about','this','that','what','which','who','how','are','our']);
     const primaryKw = base.toLowerCase().split(/[^a-z0-9]+/).filter(w => w && w.length > 2 && !stop.has(w)).slice(0, 6);
 
-    const banned = ['person','people','man','woman','men','women','girl','boy','kid','baby','face','selfie','actor','actress','celebrity','human','crowd','kiss','dance','dancing','hug','wedding','party','football','cricket','basketball','reaction','meme','fail','when you','me:','her:','him:','zombie','brain','cat','dog'];
+    const banned = ['person','people','man','woman','men','women','girl','boy','kid','baby','face','selfie','actor','actress','celebrity','human','crowd','kiss','dance','dancing','hug','wedding','party','football','cricket','basketball','reaction','meme','fail','when you','me:','her:','him:','zombie','brain','cat','dog','glitch','distort','distortion','noisy','noise','static','grain','datamosh','matrix','error','404','bug','broken','corrupt','corrupted','scanline','hacker','hack','leak','malware','virus','bloody','gore','nsfw','explicit','nudity','nude','sexy','thirst','twerk','prank'];
     const irrelevant = ['meme','reaction','fail','wtf','omg','lol','lmao','vine'];
 
     const isBanned = (s?: string) => {
@@ -1628,21 +1628,22 @@ const AnswerGifSmart: React.FC<{ query?: string; answer?: string; related?: Rela
     };
 
     const catTokens: Record<Cat, string[]> = {
-      location: ['map','globe','location pin','office building','city skyline','navigation','route','world map','marker'],
-      services: ['technology','circuit','code','server','cloud','pipeline','robot arm','ai chip','data','dashboard','network'],
-      success: ['celebration','confetti','fireworks','checkmark','success badge','trophy','ribbon'],
+      location: ['map','globe','world map','location pin','marker','office building','city skyline','navigation','route','airplane','plane','airport','suitcase','teamwork','handshake','meeting'],
+      services: ['technology','circuit','code','server','cloud','pipeline','robot arm','ai chip','data','dashboard','network','laptop','shield','monitor'],
+      success: ['celebration','confetti','fireworks','checkmark','success badge','trophy','ribbon','party popper'],
       general: ['business','technology','network','abstract','process','workflow','collaboration','globe']
     };
 
-    const buildQuery = (cat: Cat) => `${catTokens[cat].slice(0,5).join(' ')} ${primaryKw.slice(0,3).join(' ')} icon illustration minimal animated gif`;
+    const buildQuery = (cat: Cat) => `${catTokens[cat].slice(0,5).join(' ')} ${primaryKw.slice(0,3).join(' ')} professional clean minimal icon illustration animated gif`;
 
     const scoreMeta = (meta: string, url: string, cat: Cat) => {
       let score = 0;
       if (!url) score -= 10;
       if (isBanned(meta) || isBanned(url) || looksIrrelevant(meta)) score -= 100;
+      if (/(glitch|distort|noise|static|grain|datamosh|matrix|error|404|bug|broken|corrupt|scanline|hacker|hack|leak)/.test(meta)) score -= 60;
       catTokens[cat].forEach(k => { if (meta.includes(k)) score += 3; });
-      if (/icon|illustration|diagram|minimal|flat|line|animation|loop/.test(meta)) score += 4;
-      if (/text|caption|meme/.test(meta)) score -= 2;
+      if (/(professional|clean|minimal|icon|illustration|diagram|flat|outline|line|animation|loop)/.test(meta)) score += 6;
+      if (/(text|caption|meme)/.test(meta)) score -= 8;
       return score;
     };
 
@@ -1711,8 +1712,8 @@ const AnswerGifSmart: React.FC<{ query?: string; answer?: string; related?: Rela
 
   if (!gif) return null;
   const onError: React.ReactEventHandler<HTMLImageElement> = (e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; };
-  const img = (<img src={gif.url} alt={gif.title || 'gif'} className="block w-full max-w-sm rounded-lg shadow-sm" onError={onError} />);
-  return <div className="px-4 mb-4">{gif.link ? <a href={gif.link} target="_blank" rel="noopener noreferrer">{img}</a> : img}</div>;
+  const img = (<img src={gif.url} alt={gif.title || 'gif'} className="answer-gif rounded-lg" onError={onError} />);
+  return <div className="px-4 mb-4 answer-gif-wrapper">{gif.link ? <a href={gif.link} target="_blank" rel="noopener noreferrer">{img}</a> : img}</div>;
 };
 
 const FileLinksSection: React.FC<{ files: FileLink[] }> = ({ files }) => {
