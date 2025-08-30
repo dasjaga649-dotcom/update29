@@ -1438,7 +1438,10 @@ const BotMessage: React.FC<{
 
         {/* Related Content Card Carousel */}
         {response?.related_content && response.related_content.length > 0 && (
-          <RelatedContentCarousel items={response.related_content} />
+          <>
+            <RelatedContentCarousel items={response.related_content} />
+            <RelatedImagesSection items={response.related_content} />
+          </>
         )}
 
         {/* Main Answer */}
@@ -1588,6 +1591,30 @@ const RelatedContentCarousel: React.FC<{ items: RelatedContent[] }> = ({ items }
             <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
           </svg>
         </button>
+      </div>
+    </div>
+  );
+};
+
+const RelatedImagesSection: React.FC<{ items: RelatedContent[] }> = ({ items }) => {
+  const imgs = (items || []).filter(i => i && i.image);
+  if (imgs.length === 0) return null;
+  const fallback = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="64" height="24" viewBox="0 0 64 24"><rect width="64" height="24" fill="%23f3f4f6"/><text x="8" y="16" font-size="12" fill="%236b7280">Image</text></svg>';
+  return (
+    <div className="w-full mb-6">
+      <h5 className="font-semibold text-gray-800 mb-2 px-4">Related images</h5>
+      <div className="px-4 flex flex-wrap gap-3">
+        {imgs.map((img, idx) => (
+          <a key={idx} href={img.url || img.image!} target="_blank" rel="noopener noreferrer" className="rounded-lg overflow-hidden shadow-sm bg-white w-40 sm:w-48">
+            <img
+              src={img.image!}
+              alt={img.title}
+              className="block w-full h-auto"
+              onError={(e) => { const t = e.currentTarget as HTMLImageElement; if (t.src !== fallback) t.src = fallback; }}
+            />
+            <div className="p-2 text-xs text-gray-700 truncate" title={img.title}>{img.title}</div>
+          </a>
+        ))}
       </div>
     </div>
   );
