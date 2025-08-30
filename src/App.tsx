@@ -1417,7 +1417,6 @@ const BotMessage: React.FC<{
 }> = ({ message, onSuggestionClick }) => {
   const response = message.response;
   const answerRef = useRef<HTMLDivElement>(null);
-  const [autoImages, setAutoImages] = useState<RelatedContent[]>([]);
 
   useEffect(() => {
     const root = answerRef.current;
@@ -1433,33 +1432,6 @@ const BotMessage: React.FC<{
     });
   }, [message.text]);
 
-  useEffect(() => {
-    let cancelled = false;
-    const provided = (response?.related_content || []).filter(i => i && i.image) as RelatedContent[];
-    if (provided.length) {
-      setAutoImages(provided);
-      return;
-    }
-    const extractQuery = (): string => {
-      if (message.query && message.query.trim().length > 2) return message.query.trim();
-      const text = (message.text || '').replace(/[#*_>`]/g, ' ').replace(/\s+/g, ' ').trim();
-      return text.split('. ')[0].split('? ')[0].split('! ')[0].slice(0, 120);
-    };
-    const q = extractQuery();
-    if (!q) { setAutoImages([]); return; }
-    const url = `https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=pageimages|info&inprop=url&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=6&pithumbsize=400`;
-    fetch(url)
-      .then(r => r.json())
-      .then(data => {
-        const pages = data?.query?.pages ? Object.values(data.query.pages) as any[] : [];
-        const items = pages
-          .map(p => ({ title: p.title as string, url: (p.fullurl || `https://en.wikipedia.org/?curid=${p.pageid}`) as string, image: p.thumbnail?.source as string | undefined }))
-          .filter(i => i.image) as RelatedContent[];
-        if (!cancelled) setAutoImages(items);
-      })
-      .catch(() => { if (!cancelled) setAutoImages([]); });
-    return () => { cancelled = true; };
-  }, [message.text]);
 
   return (
     <div className="flex items-start justify-center">
@@ -1467,11 +1439,9 @@ const BotMessage: React.FC<{
 
         {/* Related Content Card Carousel */}
         {response?.related_content && response.related_content.length > 0 && (
-          <>
-            <RelatedContentCarousel items={response.related_content} />
-            <AnswerGif query={message.query} answer={message.text} related={response.related_content} />
-          </>
+          <RelatedContentCarousel items={response.related_content} />
         )}
+        <AnswerGif query={message.query} answer={message.text} related={response?.related_content} />
 
         {/* Main Answer */}
         {message.text && (
@@ -1680,10 +1650,22 @@ const AnswerGif: React.FC<{ query?: string; answer?: string; related?: RelatedCo
       } catch { return false; }
     };
 
+    const tryCommonsGif = async (): Promise<boolean> => {
+      try {
+        const r = await fetch(`https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(q)}&gsrlimit=5&prop=imageinfo&iiprop=url`);
+        const j = await r.json();
+        const files: any[] = Object.values(j?.query?.pages || {});
+        const gif = files.map(f => f.imageinfo?.[0]?.url).find((u: string) => (u || '').toLowerCase().includes('.gif'));
+        if (gif && !cancelled) setGif({ url: gif, link: 'https://commons.wikimedia.org', title: q });
+        return !!gif;
+      } catch { return false; }
+    };
+
     (async () => {
       if (await tryTenor()) return;
       if (await tryGiphy()) return;
-      await tryWikipediaGif();
+      if (await tryWikipediaGif()) return;
+      await tryCommonsGif();
     })();
 
     return () => { cancelled = true; };
