@@ -1417,6 +1417,7 @@ const BotMessage: React.FC<{
 }> = ({ message, onSuggestionClick }) => {
   const response = message.response;
   const answerRef = useRef<HTMLDivElement>(null);
+  const [autoImages, setAutoImages] = useState<RelatedContent[]>([]);
 
   useEffect(() => {
     const root = answerRef.current;
@@ -1432,6 +1433,34 @@ const BotMessage: React.FC<{
     });
   }, [message.text]);
 
+  useEffect(() => {
+    let cancelled = false;
+    const provided = (response?.related_content || []).filter(i => i && i.image) as RelatedContent[];
+    if (provided.length) {
+      setAutoImages(provided);
+      return;
+    }
+    const extractQuery = (): string => {
+      if (message.query && message.query.trim().length > 2) return message.query.trim();
+      const text = (message.text || '').replace(/[#*_>`]/g, ' ').replace(/\s+/g, ' ').trim();
+      return text.split('. ')[0].split('? ')[0].split('! ')[0].slice(0, 120);
+    };
+    const q = extractQuery();
+    if (!q) { setAutoImages([]); return; }
+    const url = `https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=pageimages|info&inprop=url&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=6&pithumbsize=400`;
+    fetch(url)
+      .then(r => r.json())
+      .then(data => {
+        const pages = data?.query?.pages ? Object.values(data.query.pages) as any[] : [];
+        const items = pages
+          .map(p => ({ title: p.title as string, url: (p.fullurl || `https://en.wikipedia.org/?curid=${p.pageid}`) as string, image: p.thumbnail?.source as string | undefined }))
+          .filter(i => i.image) as RelatedContent[];
+        if (!cancelled) setAutoImages(items);
+      })
+      .catch(() => { if (!cancelled) setAutoImages([]); });
+    return () => { cancelled = true; };
+  }, [message.text]);
+
   return (
     <div className="flex items-start justify-center">
       <div className="max-w-3xl w-full">
@@ -1440,7 +1469,7 @@ const BotMessage: React.FC<{
         {response?.related_content && response.related_content.length > 0 && (
           <>
             <RelatedContentCarousel items={response.related_content} />
-            <RelatedImagesSection items={response.related_content} />
+            <RelatedImagesSection items={autoImages} />
           </>
         )}
 
