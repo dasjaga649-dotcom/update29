@@ -923,52 +923,34 @@ const MessageActions: React.FC<{
             renderTables(message.text || '', message.response?.tables || [])
           )
         );
-
         const relatedImages = (message.response?.related_content || [])
           .filter(i => i.image)
-          .map(i => `<div style="margin: 10px 0;">
-              <div style="font-weight:600;color:#374151;margin-bottom:6px;">${i.title}</div>
-              <img src="${i.image}" alt="${i.title}" style="max-width:100%;height:auto;border:1px solid #e5e7eb;border-radius:8px"/>
-            </div>`)
+          .map(i => `<div style="margin: 10px 0;"><div style=\"font-weight:600;color:#374151;margin-bottom:6px;\">${i.title}</div><img src="${i.image}" alt="${i.title}" style="max-width:100%;height:auto;border:1px solid #e5e7eb;border-radius:8px"/></div>`)
           .join('');
-
         const files = (message.response?.file_links || [])
-          .map(f => `<div style="margin:6px 0;"><span>📄 </span><a href="${f.url}" target="_blank" style="color:#2563eb;text-decoration:none;">${f.title}</a></div>`)
+          .map(f => `<div style=\"margin:6px 0;\"><span>📄 </span><a href="${f.url}" target="_blank" style="color:#2563eb;text-decoration:none;">${f.title}</a></div>`)
           .join('');
-
         const pages = (message.response?.related_content || [])
-          .map(p => `<div style="margin:6px 0;"><span>🔗 </span><a href="${p.url}" target="_blank" style="color:#2563eb;text-decoration:none;">${p.title}</a></div>`)
+          .map(p => `<div style=\"margin:6px 0;\"><span>🔗 </span><a href="${p.url}" target="_blank" style="color:#2563eb;text-decoration:none;">${p.title}</a></div>`)
           .join('');
-
         return `
-          <div style="padding:24px; font-family: Arial, Helvetica, sans-serif; color:#1f2937;">
-            ${message.query ? `<h1 style="font-size:18px;margin:0 0 16px 0;color:#111827;">${message.query}</h1>` : ''}
+          <div style="padding:24px; font-family: Arial, Helvetica, sans-serif; color:#1f2937; background:#fff;">
+            ${message.query ? `<h1 style=\"font-size:18px;margin:0 0 16px 0;color:#111827;\">${message.query}</h1>` : ''}
             <div class="answer-block">${htmlAnswer}</div>
-            ${relatedImages ? `<h2 style="font-size:16px;margin:18px 0 8px 0;color:#111827;">Related Images</h2>${relatedImages}` : ''}
-            ${files ? `<h2 style="font-size:16px;margin:18px 0 8px 0;color:#111827;">Files</h2>${files}` : ''}
-            ${pages ? `<h2 style="font-size:16px;margin:18px 0 8px 0;color:#111827;">Related Pages</h2>${pages}` : ''}
+            ${relatedImages ? `<h2 style=\"font-size:16px;margin:18px 0 8px 0;color:#111827;\">Related Images</h2>${relatedImages}` : ''}
+            ${files ? `<h2 style=\"font-size:16px;margin:18px 0 8px 0;color:#111827;\">Files</h2>${files}` : ''}
+            ${pages ? `<h2 style=\"font-size:16px;margin:18px 0 8px 0;color:#111827;\">Related Pages</h2>${pages}` : ''}
           </div>
-          <style>
-            .answer-block { margin-top: 8px; }
-            .answer-block table { width:100%; border-collapse: collapse; margin: 12px 0; }
-            .answer-block th, .answer-block td { border: 1px solid #e5e7eb; padding: 8px; text-align:left; }
-            .answer-block thead { background:#f3f4f6; }
-            .answer-block img { max-width: 100%; height:auto; }
-            .answer-block p { margin: 8px 0; }
-            .answer-block ul { margin: 8px 0 8px 16px; }
-            .answer-block ol { margin: 8px 0 8px 16px; }
-            .answer-block h1,.answer-block h2,.answer-block h3 { margin: 12px 0 6px 0; }
-            code { background:#f3f4f6; padding:2px 4px; border-radius:4px; }
-          </style>
         `;
       };
 
-      const createTempContainer = (html: string): HTMLDivElement => {
+      const createTempContainer = (html: string, widthPx: number): HTMLDivElement => {
         const el = document.createElement('div');
         el.style.position = 'fixed';
         el.style.left = '-10000px';
         el.style.top = '0';
-        el.style.width = '800px';
+        el.style.width = `${widthPx}px`;
+        el.style.background = '#fff';
         el.innerHTML = html;
         document.body.appendChild(el);
         return el;
@@ -976,44 +958,87 @@ const MessageActions: React.FC<{
 
       const inlineImages = async (root: HTMLElement) => {
         const imgs = Array.from(root.querySelectorAll('img')) as HTMLImageElement[];
-        const fallback = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="64" height="24" viewBox="0 0 64 24"><rect width="64" height="24" fill="%23f3f4f6"/><text x="8" y="16" font-size="12" fill="%236b7280">Image</text></svg>';
-        await Promise.all(
-          imgs.map(async (img) => {
-            const src = img.getAttribute('src') || '';
-            const proxied = getExportableImageUrl(src);
-            img.src = proxied;
-            await new Promise<void>((resolve) => {
-              img.onload = () => resolve();
-              img.onerror = () => { img.src = fallback; resolve(); };
-            });
-          })
-        );
+        const fallback = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="64" height="24" viewBox="0 0 64 24"><rect width="64" height="24" fill="%23ffffff"/><text x="8" y="16" font-size="12" fill="%236b7280">Image</text></svg>';
+        await Promise.all(imgs.map(async (img) => {
+          const src = img.getAttribute('src') || '';
+          const proxied = getExportableImageUrl(src);
+          img.src = proxied;
+          await new Promise<void>((resolve) => {
+            img.onload = () => resolve();
+            img.onerror = () => { img.src = fallback; resolve(); };
+          });
+        }));
       };
 
+      const pdf = new jsPDF('p', 'pt', 'a4');
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+      const margin = 36; // keep decent margins
+      const contentWidth = pageWidth - margin * 2;
+
       const html = buildExportHtml();
-      const container = createTempContainer(html);
+      const container = createTempContainer(html, Math.floor(contentWidth));
       await inlineImages(container);
 
-      const canvas = await html2canvas(container, { scale: 2, useCORS: true });
-      const imgData = canvas.toDataURL('image/png');
+      const root = container.firstElementChild as HTMLElement;
+      const blocks: HTMLElement[] = [];
+      const collectBlocks = (el: HTMLElement) => {
+        Array.from(el.children).forEach((child) => {
+          const c = child as HTMLElement;
+          if (c.classList && c.classList.contains('answer-block')) {
+            Array.from(c.children).forEach(gc => blocks.push(gc as HTMLElement));
+          } else {
+            blocks.push(c);
+          }
+        });
+      };
+      if (root) collectBlocks(root);
 
-      const pdf = new jsPDF('p', 'pt', 'a4');
-      const pdfWidth = pdf.internal.pageSize.getWidth();
-      const pdfHeight = pdf.internal.pageSize.getHeight();
-      const imgWidth = pdfWidth;
-      const imgHeight = (canvas.height * imgWidth) / canvas.width;
+      let y = margin;
+      const blockSpacing = 12;
 
-      let heightLeft = imgHeight;
-      let position = 0;
+      const addSlice = (srcCanvas: HTMLCanvasElement, sy: number, sh: number) => {
+        const ratio = contentWidth / srcCanvas.width;
+        const sliceHeightPt = sh * ratio;
+        if (y + sliceHeightPt > pageHeight - margin) {
+          pdf.addPage();
+          y = margin;
+        }
+        const sliceCanvas = document.createElement('canvas');
+        sliceCanvas.width = srcCanvas.width;
+        sliceCanvas.height = sh;
+        const sctx = sliceCanvas.getContext('2d')!;
+        sctx.drawImage(srcCanvas, 0, sy, srcCanvas.width, sh, 0, 0, sliceCanvas.width, sh);
+        const data = sliceCanvas.toDataURL('image/png');
+        pdf.addImage(data, 'PNG', margin, y, contentWidth, sliceHeightPt);
+        y += sliceHeightPt + blockSpacing;
+      };
 
-      pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
-      heightLeft -= pdfHeight;
+      for (const node of blocks) {
+        const canvas = await html2canvas(node, { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
+        const ratio = contentWidth / canvas.width;
+        const hPt = canvas.height * ratio;
+        const remaining = pageHeight - margin - y;
 
-      while (heightLeft > 0) {
-        position = heightLeft - imgHeight;
-        pdf.addPage();
-        pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
-        heightLeft -= pdfHeight;
+        if (hPt <= remaining) {
+          pdf.addImage(canvas.toDataURL('image/png'), 'PNG', margin, y, contentWidth, hPt);
+          y += hPt + blockSpacing;
+        } else if (hPt <= pageHeight - margin * 2) {
+          pdf.addPage();
+          y = margin;
+          pdf.addImage(canvas.toDataURL('image/png'), 'PNG', margin, y, contentWidth, hPt);
+          y += hPt + blockSpacing;
+        } else {
+          // Element taller than a page: slice into page-sized chunks with spacing
+          const availablePt = pageHeight - margin * 2;
+          const pagePixelHeight = Math.floor(availablePt / ratio);
+          let offset = 0;
+          while (offset < canvas.height) {
+            const sliceHeight = Math.min(pagePixelHeight, canvas.height - offset);
+            addSlice(canvas, offset, sliceHeight);
+            offset += sliceHeight;
+          }
+        }
       }
 
       pdf.save('hutech-response.pdf');
@@ -1110,7 +1135,6 @@ const MessageActions: React.FC<{
   const generateDOCX = async () => {
     try {
       const children: (Paragraph | DocxTable)[] = [];
-
       const buildExportHtml = (): string => {
         const htmlAnswer = safeRenderMarkdown(
           renderIcons(
@@ -1119,21 +1143,21 @@ const MessageActions: React.FC<{
         );
         const relatedImages = (message.response?.related_content || [])
           .filter(i => i.image)
-          .map(i => `<div style="margin: 10px 0;"><div style="font-weight:600;color:#374151;margin-bottom:6px;">${i.title}</div><img src="${i.image}" alt="${i.title}" style="max-width:100%;height:auto;border:1px solid #e5e7eb;border-radius:8px"/></div>`)
+          .map(i => `<div style=\"margin: 10px 0;\"><div style=\"font-weight:600;color:#374151;margin-bottom:6px;\">${i.title}</div><img src="${i.image}" alt="${i.title}" style="max-width:100%;height:auto;border:1px solid #e5e7eb;border-radius:8px"/></div>`)
           .join('');
         const files = (message.response?.file_links || [])
-          .map(f => `<div style="margin:6px 0;"><span>📄 </span><a href="${f.url}" target="_blank" style="color:#2563eb;text-decoration:none;">${f.title}</a></div>`)
+          .map(f => `<div style=\"margin:6px 0;\"><span>📄 </span><a href="${f.url}" target="_blank" style="color:#2563eb;text-decoration:none;">${f.title}</a></div>`)
           .join('');
         const pages = (message.response?.related_content || [])
-          .map(p => `<div style="margin:6px 0;"><span>🔗 </span><a href="${p.url}" target="_blank" style="color:#2563eb;text-decoration:none;">${p.title}</a></div>`)
+          .map(p => `<div style=\"margin:6px 0;\"><span>🔗 </span><a href="${p.url}" target="_blank" style="color:#2563eb;text-decoration:none;">${p.title}</a></div>`)
           .join('');
         return `
           <div style="padding:24px; font-family: Arial, Helvetica, sans-serif; color:#1f2937; background:#fff;">
-            ${message.query ? `<h1 style="font-size:18px;margin:0 0 16px 0;color:#111827;">${message.query}</h1>` : ''}
+            ${message.query ? `<h1 style=\"font-size:18px;margin:0 0 16px 0;color:#111827;\">${message.query}</h1>` : ''}
             <div class="answer-block">${htmlAnswer}</div>
-            ${relatedImages ? `<h2 style="font-size:16px;margin:18px 0 8px 0;color:#111827;">Related Images</h2>${relatedImages}` : ''}
-            ${files ? `<h2 style="font-size:16px;margin:18px 0 8px 0;color:#111827;">Files</h2>${files}` : ''}
-            ${pages ? `<h2 style="font-size:16px;margin:18px 0 8px 0;color:#111827;">Related Pages</h2>${pages}` : ''}
+            ${relatedImages ? `<h2 style=\"font-size:16px;margin:18px 0 8px 0;color:#111827;\">Related Images</h2>${relatedImages}` : ''}
+            ${files ? `<h2 style=\"font-size:16px;margin:18px 0 8px 0;color:#111827;\">Files</h2>${files}` : ''}
+            ${pages ? `<h2 style=\"font-size:16px;margin:18px 0 8px 0;color:#111827;\">Related Pages</h2>${pages}` : ''}
           </div>
         `;
       };
@@ -1143,11 +1167,12 @@ const MessageActions: React.FC<{
       el.style.left = '-10000px';
       el.style.top = '0';
       el.style.width = '800px';
+      el.style.background = '#fff';
       el.innerHTML = buildExportHtml();
       document.body.appendChild(el);
 
       const imgs = Array.from(el.querySelectorAll('img')) as HTMLImageElement[];
-      const fallback = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="64" height="24" viewBox="0 0 64 24"><rect width="64" height="24" fill="%23f3f4f6"/><text x="8" y="16" font-size="12" fill="%236b7280">Image</text></svg>';
+      const fallback = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="64" height="24" viewBox="0 0 64 24"><rect width="64" height="24" fill="%23ffffff"/><text x="8" y="16" font-size="12" fill="%236b7280">Image</text></svg>';
       await Promise.all(imgs.map(async (img) => {
         const src = img.getAttribute('src') || '';
         const proxied = getExportableImageUrl(src);
@@ -1158,16 +1183,53 @@ const MessageActions: React.FC<{
         });
       }));
 
-      const canvas = await html2canvas(el, { scale: 2, useCORS: true });
-      const dataUrl = canvas.toDataURL('image/png');
-      document.body.removeChild(el);
+      const root = el.firstElementChild as HTMLElement;
+      const blocks: HTMLElement[] = [];
+      const collectBlocks = (node: HTMLElement) => {
+        Array.from(node.children).forEach((child) => {
+          const c = child as HTMLElement;
+          if (c.classList && c.classList.contains('answer-block')) {
+            Array.from(c.children).forEach(gc => blocks.push(gc as HTMLElement));
+          } else {
+            blocks.push(c);
+          }
+        });
+      };
+      if (root) collectBlocks(root);
 
-      const buf = await (await fetch(dataUrl)).arrayBuffer();
-      const data = new Uint8Array(buf);
       const maxWidth = 600;
-      const width = Math.min(maxWidth, canvas.width);
-      const height = Math.round((width / canvas.width) * canvas.height);
-      children.push(new Paragraph({ children: [ new ImageRun({ data, transformation: { width, height } } as any) ] }));
+      const sliceMaxPx = 1400; // avoid extremely tall single images in docx
+
+      const pushCanvas = async (cnv: HTMLCanvasElement) => {
+        const ratio = Math.min(1, maxWidth / cnv.width);
+        const width = Math.round(cnv.width * ratio);
+        const height = Math.round(cnv.height * ratio);
+        const dataUrl = cnv.toDataURL('image/png');
+        const buf = await (await fetch(dataUrl)).arrayBuffer();
+        const data = new Uint8Array(buf);
+        children.push(new Paragraph({ children: [ new ImageRun({ data, transformation: { width, height } } as any) ], spacing: { after: 200 } }));
+      };
+
+      for (const node of blocks) {
+        const canvas = await html2canvas(node, { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
+        if (canvas.height > sliceMaxPx) {
+          let offset = 0;
+          while (offset < canvas.height) {
+            const h = Math.min(sliceMaxPx, canvas.height - offset);
+            const slice = document.createElement('canvas');
+            slice.width = canvas.width;
+            slice.height = h;
+            const sctx = slice.getContext('2d')!;
+            sctx.drawImage(canvas, 0, offset, canvas.width, h, 0, 0, slice.width, h);
+            await pushCanvas(slice);
+            offset += h;
+          }
+        } else {
+          await pushCanvas(canvas);
+        }
+      }
+
+      document.body.removeChild(el);
 
       const doc = new DocxDocument({ sections: [{ properties: {}, children }] });
       const blob = await Packer.toBlob(doc);
