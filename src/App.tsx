@@ -1441,7 +1441,9 @@ const BotMessage: React.FC<{
         {response?.related_content && response.related_content.length > 0 && (
           <RelatedContentCarousel items={response.related_content} />
         )}
-        <AnswerGifSmart query={message.query} answer={message.text} related={response?.related_content} />
+        {message.id !== 1 && (
+          <AnswerGifSmart query={message.query} answer={message.text} related={response?.related_content} />
+        )}
 
         {/* Main Answer */}
         {message.text && (
@@ -1599,68 +1601,129 @@ const AnswerGifSmart: React.FC<{ query?: string; answer?: string; related?: Rela
   const [gif, setGif] = useState<{ url: string; link?: string; title?: string } | null>(null);
   useEffect(() => {
     let cancelled = false;
-    // Build topic-aware query
-    const base = (query && query.trim()) || (answer || '').slice(0, 160);
+
+    const base = (query && query.trim()) || (answer || '').slice(0, 200);
     const text = `${base} ${(related || []).map(r => `${r.title} ${r.url}`).join(' ')}`.toLowerCase();
-    const topics: { key: string; kws: string[] }[] = [
-      { key: 'ai', kws: ['ai','artificial intelligence','machine learning','ml','robot','neural','llm','automation'] },
-      { key: 'logistics', kws: ['logistics','transport','shipping','delivery','fleet','warehouse','supply chain','courier'] },
-      { key: 'finance', kws: ['banking','finance','fintech','payment','invoice'] },
-      { key: 'health', kws: ['health','medical','hospital','doctor','care'] },
-      { key: 'cloud', kws: ['cloud','devops','sre','kubernetes','serverless'] },
-      { key: 'ecommerce', kws: ['ecommerce','shopping','store','cart'] },
+
+    const topics: { key: string; kws: string[]; visuals: string[] }[] = [
+      { key: 'ai', kws: ['ai','artificial intelligence','machine learning','ml','robot','neural','llm','automation'], visuals: ['digital brain','neural network','circuit','algorithm','data flow','ai chip','robot arm','illustration','icon','animation','loop'] },
+      { key: 'logistics', kws: ['logistics','transport','shipping','delivery','fleet','warehouse','supply chain','courier'], visuals: ['truck','cargo','container','package','route map','conveyor','warehouse','illustration','icon','animation','loop'] },
+      { key: 'finance', kws: ['banking','finance','fintech','payment','invoice'], visuals: ['coin','rupee','dollar','chart','graph','calculator','ledger','illustration','icon','animation','loop'] },
+      { key: 'health', kws: ['health','medical','hospital','doctor','care'], visuals: ['heartbeat','cross symbol','stethoscope','dna','microscope','pills','illustration','icon','animation','loop'] },
+      { key: 'cloud', kws: ['cloud','devops','sre','kubernetes','serverless'], visuals: ['server rack','network','data center','cloud icon','pipeline','illustration','icon','animation','loop'] },
+      { key: 'ecommerce', kws: ['ecommerce','shopping','store','cart'], visuals: ['shopping cart','package','discount tag','barcode','storefront','illustration','icon','animation','loop'] },
     ];
-    const hit = topics.find(t => t.kws.some(k => text.includes(k)));
-    const q = hit ? `${hit.key} ${base}` : base;
+    const topic = topics.find(t => t.kws.some(k => text.includes(k)));
+
+    const stop = new Set(['the','a','an','and','or','for','of','to','is','in','on','with','at','by','from','about','this','that','what','which','who','how','are','our']);
+    const baseKeywords = base.toLowerCase().split(/[^a-z0-9]+/).filter(w => w && w.length > 2 && !stop.has(w));
+    const primaryKw = baseKeywords.slice(0, 6);
+
+    const banned = ['person','people','man','woman','men','women','girl','boy','kid','baby','face','selfie','actor','actress','celebrity','human','crowd','kiss','dance','dancing','hug','handshake','wedding','party','football','cricket','basketball','reaction','meme','fail','when you','me:','her:','him:'];
+    const likelyIrrelevant = ['meme','reaction','fail','wtf','omg','lol','lmao','vine'];
+
+    const isBanned = (s?: string) => {
+      const t = (s || '').toLowerCase();
+      return banned.some(k => t.includes(k));
+    };
+    const looksIrrelevant = (s?: string) => {
+      const t = (s || '').toLowerCase();
+      return likelyIrrelevant.some(k => t.includes(k));
+    };
+    const hasTopicHit = (s?: string) => {
+      const t = (s || '').toLowerCase();
+      return (topic ? [...topic.kws, ...topic.visuals] : primaryKw).some(k => k && t.includes(k));
+    };
+
+    const buildQuery = () => {
+      const visual = topic ? `${topic.key} ${topic.visuals.slice(0,4).join(' ')}` : primaryKw.slice(0, 4).join(' ');
+      return `${visual} ${primaryKw.slice(0, 3).join(' ')} illustration icon animated gif no people`;
+    };
+
+    const q = buildQuery();
+
+    const pickBestTenor = (items: any[]) => {
+      const scored = items.map((it) => {
+        const url: string = it?.media_formats?.gif?.url || it?.media_formats?.tinygif?.url || '';
+        const meta = `${it?.content_description || ''} ${it?.h1_title || ''} ${(it?.tags || []).join(' ') || ''} ${it?.itemurl || ''}`;
+        let score = 0;
+        if (!url) score -= 10;
+        if (isBanned(meta) || looksIrrelevant(meta) || isBanned(url)) score -= 100;
+        if (hasTopicHit(meta) || hasTopicHit(url)) score += 5;
+        if (/icon|illustration|diagram|animation|loop/.test(meta)) score += 3;
+        return { url, link: it?.itemurl as string | undefined, title: it?.content_description || it?.h1_title || 'gif', score };
+      }).filter(x => x.url);
+      scored.sort((a,b) => b.score - a.score);
+      return scored[0];
+    };
 
     const tryTenor = async (): Promise<boolean> => {
       const key = process.env.REACT_APP_TENOR_KEY;
       if (!key) return false;
       try {
-        const r = await fetch(`https://tenor.googleapis.com/v2/search?q=${encodeURIComponent(q)}&key=${key}&limit=1&contentfilter=high&media_filter=gif`);
+        const r = await fetch(`https://tenor.googleapis.com/v2/search?q=${encodeURIComponent(q)}&key=${key}&limit=25&contentfilter=high&media_filter=gif,tinygif`);
         const j = await r.json();
-        const m = j?.results?.[0]?.media_formats?.gif?.url || j?.results?.[0]?.media_formats?.tinygif?.url;
-        if (m && !cancelled) setGif({ url: m, link: j?.results?.[0]?.itemurl, title: q });
-        return !!m;
+        const best = pickBestTenor(Array.isArray(j?.results) ? j.results : []);
+        if (best?.url && !cancelled) setGif({ url: best.url, link: best.link, title: best.title });
+        return !!best?.url;
       } catch { return false; }
+    };
+
+    const pickBestGiphy = (items: any[]) => {
+      const scored = items.map((it) => {
+        const url: string = it?.images?.downsized?.url || it?.images?.original?.url || '';
+        const meta = `${it?.title || ''} ${it?.slug || ''} ${it?.url || ''}`;
+        let score = 0;
+        if (!url) score -= 10;
+        if (isBanned(meta) || looksIrrelevant(meta) || isBanned(url)) score -= 100;
+        if (hasTopicHit(meta) || hasTopicHit(url)) score += 5;
+        if (/icon|illustration|diagram|animation|loop/.test(meta)) score += 3;
+        return { url, link: it?.url as string | undefined, title: it?.title || 'gif', score };
+      }).filter(x => x.url);
+      scored.sort((a,b) => b.score - a.score);
+      return scored[0];
     };
 
     const tryGiphy = async (): Promise<boolean> => {
       const key = process.env.REACT_APP_GIPHY_KEY;
       if (!key) return false;
       try {
-        const r = await fetch(`https://api.giphy.com/v1/gifs/search?api_key=${key}&q=${encodeURIComponent(q)}&limit=1&rating=g`);
+        const r = await fetch(`https://api.giphy.com/v1/gifs/search?api_key=${key}&q=${encodeURIComponent(q)}&limit=25&rating=g&lang=en`);
         const j = await r.json();
-        const m = j?.data?.[0]?.images?.downsized?.url || j?.data?.[0]?.images?.original?.url;
-        if (m && !cancelled) setGif({ url: m, link: j?.data?.[0]?.url, title: q });
-        return !!m;
+        const best = pickBestGiphy(Array.isArray(j?.data) ? j.data : []);
+        if (best?.url && !cancelled) setGif({ url: best.url, link: best.link, title: best.title });
+        return !!best?.url;
       } catch { return false; }
     };
 
-    const tryWikipediaGif = async (): Promise<boolean> => {
+    const tryCommonsGif = async (): Promise<boolean> => {
       try {
-        const s = await fetch(`https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=info&inprop=url&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=1`);
-        const sj = await s.json();
-        const pages = sj?.query?.pages ? Object.values(sj.query.pages) as any[] : [];
-        const page = pages[0];
-        if (!page) return false;
-        const imgs = await fetch(`https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=images&pageids=${page.pageid}`);
-        const ij = await imgs.json();
-        const titles: string[] = (ij?.query?.pages?.[page.pageid]?.images || []).map((i: any) => i.title);
-        if (!titles.length) return false;
-        const info = await fetch(`https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=url&titles=${encodeURIComponent(titles.join('|'))}`);
-        const infj = await info.json();
-        const files: any[] = Object.values(infj?.query?.pages || {});
-        const url = files.map(f => f.imageinfo?.[0]?.url).find((u: string) => (u || '').toLowerCase().includes('.gif'));
-        if (url && !cancelled) setGif({ url, link: page.fullurl || `https://en.wikipedia.org/?curid=${page.pageid}`, title: page.title });
-        return !!url;
+        const search = `${(topic ? topic.key : primaryKw.slice(0,3).join(' '))} illustration icon animation diagram`;
+        const url = `https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&generator=search&iiprop=url&gsrlimit=20&gsrsearch=${encodeURIComponent(`filetype:gif ${search}`)}`;
+        const res = await fetch(url);
+        const data = await res.json();
+        const pages = data?.query?.pages ? Object.values(data.query.pages) as any[] : [];
+        const files = pages.map(p => ({
+          fileUrl: p?.imageinfo?.[0]?.url as string | undefined,
+          title: p?.title as string | undefined,
+          pageId: p?.pageid as number | undefined,
+        })).filter(f => f.fileUrl && f.fileUrl.toLowerCase().includes('.gif'));
+        const filtered = files.filter(f => !isBanned(f.title) && !isBanned(f.fileUrl) && !looksIrrelevant(f.title));
+        const preferred = filtered.sort((a,b) => {
+          const aScore = (hasTopicHit(a.title) ? 2 : 0) + (/icon|illustration|diagram|animation|loop/i.test(a.title || '') ? 1 : 0);
+          const bScore = (hasTopicHit(b.title) ? 2 : 0) + (/icon|illustration|diagram|animation|loop/i.test(b.title || '') ? 1 : 0);
+          return bScore - aScore;
+        });
+        const best = preferred[0];
+        if (best && !cancelled) setGif({ url: best.fileUrl!, link: `https://commons.wikimedia.org/?curid=${best.pageId}`, title: best.title });
+        return !!best;
       } catch { return false; }
     };
 
     (async () => {
       if (await tryTenor()) return;
       if (await tryGiphy()) return;
-      await tryWikipediaGif();
+      await tryCommonsGif();
     })();
 
     return () => { cancelled = true; };
