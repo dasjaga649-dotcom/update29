@@ -1441,7 +1441,7 @@ const BotMessage: React.FC<{
         {response?.related_content && response.related_content.length > 0 && (
           <RelatedContentCarousel items={response.related_content} />
         )}
-        <AnswerGif query={message.query} answer={message.text} related={response?.related_content} />
+        <AnswerImage query={message.query} answer={message.text} related={response?.related_content} />
 
         {/* Main Answer */}
         {message.text && (
