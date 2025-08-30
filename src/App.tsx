@@ -1595,94 +1595,57 @@ const RelatedContentCarousel: React.FC<{ items: RelatedContent[] }> = ({ items }
   );
 };
 
-const AnswerGif: React.FC<{ query?: string; answer?: string; related?: RelatedContent[] }> = ({ query, answer, related }) => {
-  const [gif, setGif] = useState<{ url: string; link?: string; title?: string } | null>(null);
+const AnswerImage: React.FC<{ query?: string; answer?: string; related?: RelatedContent[] }> = ({ query, answer, related }) => {
+  const [item, setItem] = useState<{ url: string; link?: string; title?: string } | null>(null);
   useEffect(() => {
     let cancelled = false;
-    const firstRelatedGif = (related || []).find(i => (i.image || '').toLowerCase().includes('.gif'));
-    if (firstRelatedGif) {
-      setGif({ url: firstRelatedGif.image!, link: firstRelatedGif.url, title: firstRelatedGif.title });
-      return;
-    }
+    const pickRelated = () => {
+      const imgs = (related || []).filter(i => i && i.image && !/\.gif($|\?)/i.test(i.image)) as RelatedContent[];
+      if (imgs.length && !cancelled) { setItem({ url: imgs[0].image!, link: imgs[0].url, title: imgs[0].title }); return true; }
+      return false;
+    };
+    if (pickRelated()) return;
+
     const q = (query && query.trim()) || (answer || '').split(/[.!?]/)[0].slice(0, 100);
+    const isCleanTitle = (t: string) => !/(meme|poster|logo|icon|badge|emblem|flag|map)/i.test(t);
 
-    const tryTenor = async (): Promise<boolean> => {
-      const key = process.env.REACT_APP_TENOR_KEY;
-      if (!key) return false;
+    const tryWikipedia = async (): Promise<boolean> => {
       try {
-        const r = await fetch(`https://tenor.googleapis.com/v2/search?q=${encodeURIComponent(q)}&key=${key}&limit=1&media_filter=gif,tinygif`);
+        const r = await fetch(`https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=pageimages|info&inprop=url&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=10&pithumbsize=640`);
         const j = await r.json();
-        const m = j?.results?.[0]?.media_formats?.gif?.url || j?.results?.[0]?.media_formats?.tinygif?.url;
-        if (m && !cancelled) setGif({ url: m, link: j?.results?.[0]?.itemurl, title: q });
-        return !!m;
+        const pages: any[] = j?.query?.pages ? Object.values(j.query.pages) : [];
+        const p = pages.find(p => p.thumbnail?.source && /\.(jpg|jpeg|png)(\?|$)/i.test(p.thumbnail.source) && isCleanTitle(p.title));
+        if (p && !cancelled) { setItem({ url: p.thumbnail.source, link: p.fullurl || `https://en.wikipedia.org/?curid=${p.pageid}`, title: p.title }); return true; }
+        return false;
       } catch { return false; }
     };
 
-    const tryGiphy = async (): Promise<boolean> => {
-      const key = process.env.REACT_APP_GIPHY_KEY;
-      if (!key) return false;
+    const tryCommons = async (): Promise<boolean> => {
       try {
-        const r = await fetch(`https://api.giphy.com/v1/gifs/search?api_key=${key}&q=${encodeURIComponent(q)}&limit=1&rating=g`);
-        const j = await r.json();
-        const m = j?.data?.[0]?.images?.downsized?.url || j?.data?.[0]?.images?.original?.url;
-        if (m && !cancelled) setGif({ url: m, link: j?.data?.[0]?.url, title: q });
-        return !!m;
-      } catch { return false; }
-    };
-
-    const tryWikipediaGif = async (): Promise<boolean> => {
-      try {
-        const search = await fetch(`https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=info&inprop=url&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=1`);
-        const sj = await search.json();
-        const pages = sj?.query?.pages ? Object.values(sj.query.pages) as any[] : [];
-        const page = pages[0];
-        if (!page) return false;
-        const imgs = await fetch(`https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=images&pageids=${page.pageid}`);
-        const ij = await imgs.json();
-        const titles: string[] = (ij?.query?.pages?.[page.pageid]?.images || []).map((i: any) => i.title);
-        if (!titles.length) return false;
-        const info = await fetch(`https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=url&titles=${encodeURIComponent(titles.join('|'))}`);
-        const infj = await info.json();
-        const files: any[] = Object.values(infj?.query?.pages || {});
-        const gif = files.map(f => f.imageinfo?.[0]?.url).find((u: string) => (u || '').toLowerCase().includes('.gif'));
-        if (gif && !cancelled) setGif({ url: gif, link: page.fullurl || `https://en.wikipedia.org/?curid=${page.pageid}`, title: page.title });
-        return !!gif;
-      } catch { return false; }
-    };
-
-    const tryCommonsGif = async (): Promise<boolean> => {
-      try {
-        const r = await fetch(`https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(q)}&gsrlimit=5&prop=imageinfo&iiprop=url`);
+        const r = await fetch(`https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(q)}&gsrlimit=10&prop=imageinfo&iiprop=url`);
         const j = await r.json();
         const files: any[] = Object.values(j?.query?.pages || {});
-        const gif = files.map(f => f.imageinfo?.[0]?.url).find((u: string) => (u || '').toLowerCase().includes('.gif'));
-        if (gif && !cancelled) setGif({ url: gif, link: 'https://commons.wikimedia.org', title: q });
-        return !!gif;
+        const pick = files.find((f: any) => {
+          const u = f?.imageinfo?.[0]?.url || '';
+          return /\.(jpg|jpeg|png)(\?|$)/i.test(u) && isCleanTitle(f.title || '');
+        });
+        if (pick && !cancelled) { setItem({ url: pick.imageinfo[0].url, link: 'https://commons.wikimedia.org', title: q }); return true; }
+        return false;
       } catch { return false; }
     };
 
     (async () => {
-      if (await tryTenor()) return;
-      if (await tryGiphy()) return;
-      if (await tryWikipediaGif()) return;
-      await tryCommonsGif();
+      if (await tryWikipedia()) return;
+      await tryCommons();
     })();
 
     return () => { cancelled = true; };
   }, [query, answer, related]);
 
-  if (!gif) return null;
-  const onError: React.ReactEventHandler<HTMLImageElement> = (e) => {
-    const t = e.currentTarget; t.style.display = 'none';
-  };
-  const img = (
-    <img src={gif.url} alt={gif.title || 'gif'} className="block w-full max-w-sm rounded-lg shadow-sm" onError={onError} />
-  );
-  return (
-    <div className="px-4 mb-4">
-      {gif.link ? <a href={gif.link} target="_blank" rel="noopener noreferrer">{img}</a> : img}
-    </div>
-  );
+  if (!item) return null;
+  const onError: React.ReactEventHandler<HTMLImageElement> = (e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; };
+  const img = (<img src={item.url} alt={item.title || 'image'} className="block w-full max-w-sm rounded-lg shadow-sm" onError={onError} />);
+  return <div className="px-4 mb-4">{item.link ? <a href={item.link} target="_blank" rel="noopener noreferrer">{img}</a> : img}</div>;
 };
 
 const FileLinksSection: React.FC<{ files: FileLink[] }> = ({ files }) => {
