@@ -1619,6 +1619,7 @@ const AnswerGifSmart: React.FC<{ query?: string; answer?: string; related?: Rela
 
     const banned = ['person','man','woman','men','women','girl','boy','kid','baby','face','selfie','actor','actress','celebrity','human','crowd','kiss','dance','dancing','hug','wedding','party','football','cricket','basketball','reaction','meme','fail','when you','me:','her:','him:','zombie','brain','cat','dog','glitch','distort','distortion','noisy','noise','static','grain','datamosh','matrix','error','404','bug','broken','corrupt','corrupted','scanline','hacker','hack','leak','malware','virus','bloody','gore','nsfw','explicit','nudity','nude','sexy','thirst','twerk','prank'];
     const irrelevant = ['meme','reaction','fail','wtf','omg','lol','lmao','vine'];
+    const noisyOrCasual = ['song','lyrics','music','audio','tiktok','reel','shorts','cartoon','character','emoji','sticker','funny','yeah','oh yeah','yolo','prank','comic','subtitle','subtitles','caption'];
 
     const isBanned = (s?: string) => {
       const t = (s || '').toLowerCase();
@@ -1675,15 +1676,34 @@ const AnswerGifSmart: React.FC<{ query?: string; answer?: string; related?: Rela
       let score = 0;
       if (!url) score -= 10;
       if (isBanned(meta) || isBanned(url) || looksIrrelevant(meta)) score -= 100;
-      if (/(glitch|distort|noise|static|grain|datamosh|matrix|error|404|bug|broken|corrupt|scanline|hacker|hack|leak)/.test(meta)) score -= 60;
+      if (/(glitch|distort|noise|static|grain|datamosh|matrix|error|404|bug|broken|corrupt|scanline|hacker|hack|leak)/.test(meta)) score -= 80;
+      if (noisyOrCasual.some(k => meta.includes(k))) score -= 60;
       catTokens[cat].forEach(k => { if (meta.includes(k)) score += 3; });
-      if (/(professional|clean|minimal|icon|illustration|diagram|flat|outline|line|animation|loop)/.test(meta)) score += 6;
-      if (/(text|caption|meme)/.test(meta)) score -= 8;
+      if (/(professional|clean|minimal|icon|illustration|diagram|flat|outline|line|animation|loop)/.test(meta)) score += 8;
+      if (/(text|caption|meme|quote)/.test(meta)) score -= 12;
       return score;
     };
 
     const tenorkey = process.env.REACT_APP_TENOR_KEY;
     const giphykey = process.env.REACT_APP_GIPHY_KEY;
+
+    const requiredBySubject: Record<string, string[]> = {
+      office: ['map','pin','location','office','building','globe','world map','marker','route','city'],
+      leave: ['calendar','date','schedule'],
+      payroll: ['money','payment','invoice','rupee','dollar','coin','transaction'],
+      hr: ['handshake','support','help','hr'],
+      meeting: ['meeting','calendar','video','call','conference','schedule'],
+      project: ['checklist','progress','rocket','delivery','task','milestone'],
+      engagement: ['team','teamwork','collaboration'],
+      communication: ['communication','chat','message','email','support'],
+    };
+    const matchesRequired = (meta: string, subj: string) => {
+      const req = requiredBySubject[subj] || [];
+      if (!req.length) return true;
+      return req.some(k => meta.includes(k));
+    };
+
+    const MIN_SCORE = 5;
 
     const tryTenor = async (q: string): Promise<{url?: string; link?: string; title?: string} | null> => {
       if (!tenorkey) return null;
@@ -1695,9 +1715,14 @@ const AnswerGifSmart: React.FC<{ query?: string; answer?: string; related?: Rela
           const url = it?.media_formats?.gif?.url || it?.media_formats?.tinygif?.url || '';
           const meta = `${(it?.content_description||'')} ${(it?.h1_title||'')} ${((it?.tags||[]).join(' ')||'')} ${(it?.itemurl||'')}`.toLowerCase();
           const score = scoreMeta(meta, url, category);
-          return { url, link: it?.itemurl as string | undefined, title: it?.content_description || it?.h1_title || 'gif', score };
-        }).filter((x: any) => x.url).sort((a: any,b: any) => b.score - a.score);
-        return ranked[0] || null;
+          return { url, link: it?.itemurl as string | undefined, title: it?.content_description || it?.h1_title || 'gif', score, meta };
+        })
+        .filter((x: any) => x.url && x.score >= MIN_SCORE && matchesRequired(x.meta, subject as string))
+        .sort((a: any,b: any) => b.score - a.score);
+        const last = (window as any).__lastGifUrl as string | undefined;
+        const pick = ranked.find((r: any) => r.url !== last) || ranked[0];
+        if (pick) (window as any).__lastGifUrl = pick.url;
+        return pick || null;
       } catch { return null; }
     };
 
@@ -1711,9 +1736,14 @@ const AnswerGifSmart: React.FC<{ query?: string; answer?: string; related?: Rela
           const url = it?.images?.downsized?.url || it?.images?.original?.url || '';
           const meta = `${it?.title||''} ${it?.slug||''} ${it?.url||''}`.toLowerCase();
           const score = scoreMeta(meta, url, category);
-          return { url, link: it?.url as string | undefined, title: it?.title || 'gif', score };
-        }).filter((x: any) => x.url).sort((a: any,b: any) => b.score - a.score);
-        return ranked[0] || null;
+          return { url, link: it?.url as string | undefined, title: it?.title || 'gif', score, meta };
+        })
+        .filter((x: any) => x.url && x.score >= MIN_SCORE && matchesRequired(x.meta, subject as string))
+        .sort((a: any,b: any) => b.score - a.score);
+        const last = (window as any).__lastGifUrl as string | undefined;
+        const pick = ranked.find((r: any) => r.url !== last) || ranked[0];
+        if (pick) (window as any).__lastGifUrl = pick.url;
+        return pick || null;
       } catch { return null; }
     };
 
