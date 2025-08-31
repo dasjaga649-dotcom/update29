@@ -1609,7 +1609,7 @@ const AnswerGifSmart: React.FC<{ query?: string; answer?: string; related?: Rela
 
     const isLocation = /(\boffice|offices|location|address|headquarters|\bhq\b|branch|where|map|directions|route|campus|city|country|state|bengaluru|bangalore|delhi|mumbai|london|new york)/i.test(text);
     const isSuccess = /(success|successful|booked|booking|confirmed|confirmation|done|completed|achieved|congrats|congratulations|win|victory|approved)/i.test(text);
-    const isServices = /(service|services|ai|artificial intelligence|machine learning|ml|devops|cloud|kubernetes|sre|hr|human resources|recruit|hiring|staffing|consulting|ecommerce|analytics|data|software|app|development|website|web|mobile|it|security|network)/i.test(text);
+    const isServices = /(service|services|ai|artificial intelligence|machine learning|ml|devops|cloud|kubernetes|sre|hr|human resources|recruit|hiring|staffing|consulting|ecommerce|analytics|data|software|app|development|website|web|mobile|it|security|network|industry|industries|sector|sectors|domain|domains)/i.test(text);
 
     type Cat = 'location' | 'services' | 'success' | 'general';
     const category: Cat = isSuccess ? 'success' : isLocation ? 'location' : isServices ? 'services' : 'general';
@@ -1619,7 +1619,7 @@ const AnswerGifSmart: React.FC<{ query?: string; answer?: string; related?: Rela
 
     const banned = ['person','man','woman','men','women','girl','boy','kid','baby','face','selfie','actor','actress','celebrity','human','crowd','kiss','dance','dancing','hug','wedding','party','football','cricket','basketball','reaction','meme','fail','when you','me:','her:','him:','zombie','brain','cat','dog','glitch','distort','distortion','noisy','noise','static','grain','datamosh','matrix','error','404','bug','broken','corrupt','corrupted','scanline','hacker','hack','leak','malware','virus','bloody','gore','nsfw','explicit','nudity','nude','sexy','thirst','twerk','prank'];
     const irrelevant = ['meme','reaction','fail','wtf','omg','lol','lmao','vine'];
-    const noisyOrCasual = ['song','lyrics','music','audio','tiktok','reel','shorts','cartoon','character','emoji','sticker','funny','yeah','oh yeah','yolo','prank','comic','subtitle','subtitles','caption'];
+    const noisyOrCasual = ['song','lyrics','music','audio','tiktok','reel','shorts','cartoon','character','emoji','sticker','funny','yeah','oh yeah','yolo','prank','comic','subtitle','subtitles','caption','install','subscribe','welcome','click','download','promo','advert','ad','commercial','intro'];
 
     const isBanned = (s?: string) => {
       const t = (s || '').toLowerCase();
@@ -1639,13 +1639,14 @@ const AnswerGifSmart: React.FC<{ query?: string; answer?: string; related?: Rela
 
     const buildQuery = (cat: Cat) => `${catTokens[cat].slice(0,5).join(' ')} ${primaryKw.slice(0,3).join(' ')} professional clean minimal icon illustration animated gif`;
 
-    const extractSubject = (t: string): Cat | 'payroll' | 'leave' | 'office' | 'hr' | 'meeting' | 'project' | 'engagement' | 'communication' => {
+    const extractSubject = (t: string): Cat | 'payroll' | 'leave' | 'office' | 'hr' | 'meeting' | 'project' | 'engagement' | 'communication' | 'industries' => {
       const s = t.toLowerCase();
       if (/(payroll|salary|salaries|compensation|payslip|pay slip|payment|invoice)/.test(s)) return 'payroll';
       if (/(leave|vacation|holiday|pto|time off)/.test(s)) return 'leave';
       if (/(office|location|address|headquarters|hq|branch|map|route|pin|directions)/.test(s)) return 'office';
       if (/(^|\b)(hr|human resources)\b|policy|help|support/.test(s)) return 'hr';
       if (/(meeting|calendar|schedule|appointment|call|conference)/.test(s)) return 'meeting';
+      if (/(industry|industries|sector|sectors|domain|domains)/.test(s)) return 'industries';
       if (/(project|delivery|deadline|milestone|release|deployment)/.test(s)) return 'project';
       if (/(engagement|culture|team building|morale|recognition)/.test(s)) return 'engagement';
       if (/(communicat|message|email|chat|collaborat)/.test(s)) return 'communication';
@@ -1666,6 +1667,7 @@ const AnswerGifSmart: React.FC<{ query?: string; answer?: string; related?: Rela
       project: ['project delivery icon animation gif','checklist animation gif','rocket launch minimal icon gif','progress bar animation gif'],
       engagement: ['teamwork icon gif','collaboration icon animation gif','team collaboration icon animation gif'],
       communication: ['communication animation gif','chat bubble icon animation gif','message icon animation gif'],
+      industries: ['industry icons animation gif','sectors icon animation gif','gear cogs animation gif','factory icon animation gif'],
       services: ['technology circuit animation icon','cloud server animation icon','devops pipeline animation icon','ai robot arm chip animation icon'],
       location: ['animated world map icon','location pin map animation','office building animation loop'],
       success: ['success checkmark animation icon','celebration confetti animation','trophy badge animation icon'],
@@ -1696,6 +1698,7 @@ const AnswerGifSmart: React.FC<{ query?: string; answer?: string; related?: Rela
       project: ['checklist','progress','rocket','delivery','task','milestone'],
       engagement: ['team','teamwork','collaboration'],
       communication: ['communication','chat','message','email','support'],
+      industries: ['industry','factory','gear','cog','cogs','sectors','sector','icons','grid']
     };
     const matchesRequired = (meta: string, subj: string) => {
       const req = requiredBySubject[subj] || [];
