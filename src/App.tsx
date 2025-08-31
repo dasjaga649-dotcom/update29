@@ -1441,9 +1441,6 @@ const BotMessage: React.FC<{
         {response?.related_content && response.related_content.length > 0 && (
           <RelatedContentCarousel items={response.related_content} />
         )}
-        {message.id !== 1 && (
-          <AnswerGifSmart query={message.query} answer={message.text} related={response?.related_content} />
-        )}
 
         {/* Main Answer */}
         {message.text && (
@@ -1456,6 +1453,11 @@ const BotMessage: React.FC<{
               )
             }} />
           </div>
+        )}
+
+        {/* Context GIF appears after the answer */}
+        {message.id !== 1 && (
+          <AnswerGifSmart query={message.query} answer={message.text} related={response?.related_content} />
         )}
 
         {/* Action Buttons - Hide for welcome message */}
@@ -1729,10 +1731,10 @@ const AnswerGifSmart: React.FC<{ query?: string; answer?: string; related?: Rela
     };
 
     const strictFallbacks = [
-      'office building animation gif',
-      'teamwork icon gif',
-      'business success animation gif',
-      'communication animation gif'
+      'business teamwork animation gif',
+      'office building gif',
+      'technology innovation gif',
+      'customer support animation gif'
     ];
 
     (async () => {
