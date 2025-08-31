@@ -1618,7 +1618,7 @@ const AnswerGifSmart: React.FC<{ query?: string; answer?: string; related?: Rela
     const stop = new Set(['the','a','an','and','or','for','of','to','is','in','on','with','at','by','from','about','this','that','what','which','who','how','are','our','hutech','humantech','solutions','solution','private','limited','inc','llc','pvt','ltd','company','brand','logo','logos','contact']);
     const primaryKw = base.toLowerCase().split(/[^a-z0-9]+/).filter(w => w && w.length > 2 && !stop.has(w)).slice(0, 6);
 
-    const banned = ['person','man','woman','men','women','girl','boy','kid','baby','face','selfie','actor','actress','celebrity','human','crowd','kiss','dance','dancing','hug','wedding','party','football','cricket','basketball','reaction','meme','fail','when you','me:','her:','him:','zombie','brain','cat','dog','glitch','distort','distortion','noisy','noise','static','grain','datamosh','matrix','error','404','bug','broken','corrupt','corrupted','scanline','hacker','hack','leak','malware','virus','bloody','gore','nsfw','explicit','nudity','nude','sexy','thirst','twerk','prank'];
+    const banned = ['person','man','woman','men','women','girl','boy','kid','baby','face','selfie','actor','actress','celebrity','human','crowd','kiss','dance','dancing','hug','wedding','party','football','cricket','basketball','reaction','meme','fail','when you','me:','her:','him:','zombie','brain','cat','dog','glitch','distort','distortion','noisy','noise','static','grain','datamosh','matrix','error','404','bug','broken','corrupt','corrupted','scanline','hacker','hack','leak','malware','virus','bloody','gore','nsfw','explicit','nudity','nude','sexy','thirst','twerk','prank','heart','love','valentine','cute','kawaii'];
     const irrelevant = ['meme','reaction','fail','wtf','omg','lol','lmao','vine'];
     const noisyOrCasual = ['song','lyrics','music','audio','tiktok','reel','shorts','cartoon','character','emoji','sticker','funny','yeah','oh yeah','yolo','prank','comic','subtitle','subtitles','caption','install','subscribe','welcome','click','download','promo','advert','ad','commercial','intro'];
 
@@ -1646,7 +1646,7 @@ const AnswerGifSmart: React.FC<{ query?: string; answer?: string; related?: Rela
       if (/(leave|vacation|holiday|pto|time off)/.test(s)) return 'leave';
       if (/(office|location|address|headquarters|hq|branch|map|route|pin|directions)/.test(s)) return 'office';
       if (/(^|\b)(hr|human resources)\b|policy|help|support/.test(s)) return 'hr';
-      if (/(meeting|calendar|schedule|appointment|call|conference)/.test(s)) return 'meeting';
+      if (/(meeting|calendar|schedule|appointment|call|conference|consult|consultation)/.test(s)) return 'meeting';
       if (/(industry|industries|sector|sectors|domain|domains)/.test(s)) return 'industries';
       if (/(project|delivery|deadline|milestone|release|deployment)/.test(s)) return 'project';
       if (/(engagement|culture|team building|morale|recognition)/.test(s)) return 'engagement';
@@ -1664,7 +1664,7 @@ const AnswerGifSmart: React.FC<{ query?: string; answer?: string; related?: Rela
       leave: ['calendar animation gif','vacation calendar icon gif','holiday calendar icon gif'],
       office: ['map pin animation gif','office building animation gif','world map animation gif'],
       hr: ['handshake animation gif','hr support icon gif','help desk icon animation gif'],
-      meeting: ['meeting calendar animation gif','conference room icon gif','video call icon animation gif','communication animation gif'],
+      meeting: ['meeting handshake gif','business discussion gif','meeting calendar animation gif','conference room icon gif','video call icon animation gif','communication animation gif'],
       project: ['project delivery icon animation gif','checklist animation gif','rocket launch minimal icon gif','progress bar animation gif'],
       engagement: ['teamwork icon gif','collaboration icon animation gif','team collaboration icon animation gif'],
       communication: ['communication animation gif','chat bubble icon animation gif','message icon animation gif'],
@@ -1695,7 +1695,7 @@ const AnswerGifSmart: React.FC<{ query?: string; answer?: string; related?: Rela
       leave: ['calendar','date','schedule'],
       payroll: ['money','payment','invoice','rupee','dollar','coin','transaction'],
       hr: ['handshake','support','help','hr'],
-      meeting: ['meeting','calendar','video','call','conference','schedule'],
+      meeting: ['meeting','handshake','discussion','consult','consultation','calendar','video','call','conference','schedule'],
       project: ['checklist','progress','rocket','delivery','task','milestone'],
       engagement: ['team','teamwork','collaboration'],
       communication: ['communication','chat','message','email','support'],
@@ -1707,7 +1707,7 @@ const AnswerGifSmart: React.FC<{ query?: string; answer?: string; related?: Rela
       return req.some(k => meta.includes(k));
     };
 
-    const MIN_SCORE = 5;
+    const MIN_SCORE = 12;
 
     const tryTenor = async (q: string): Promise<{url?: string; link?: string; title?: string} | null> => {
       if (!tenorkey) return null;
@@ -1771,8 +1771,28 @@ const AnswerGifSmart: React.FC<{ query?: string; answer?: string; related?: Rela
       'customer support animation gif'
     ];
 
+    const keywordMap: Record<string, string> = {
+      office: 'map location pin',
+      offices: 'map location pin',
+      location: 'map location pin',
+      address: 'office building animation',
+      headquarters: 'office building animation',
+      hq: 'office building animation',
+      booking: 'meeting handshake',
+      book: 'meeting handshake',
+      consultation: 'meeting handshake',
+      consult: 'meeting handshake',
+      meeting: 'business discussion',
+      travel: 'airplane flying',
+      flight: 'airplane flying',
+      airplane: 'airplane flying',
+      trip: 'travel map'
+    };
+    const exactFromQuery = (intentText || '').split(/[^a-z0-9]+/).map(w => w.trim()).filter(Boolean).map(w => keywordMap[w] || '').filter(Boolean);
+
     (async () => {
       const prioritized = [
+        ...exactFromQuery,
         ...(subjectQueries[subject] || []),
         buildQuery(category)
       ];
