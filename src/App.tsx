@@ -1819,6 +1819,9 @@ const AnswerGifSmart: React.FC<{ query?: string; answer?: string; related?: Rela
 
     const MIN_SCORE = 10;
 
+    const wantsCharts = /(analytics|statistic|statistics|chart|graph|dashboard|metrics|kpi|report|reporting|data visualization|visualization)/.test((intentText || text));
+    const hasCharts = (s?: string) => /\b(graph|chart|plot|scatter|bar|line chart|pie chart|histogram|axis|3d|mesh|surface|contour)\b/i.test(s || '');
+
     const getHistory = (): string[] => {
       const w = window as any;
       if (!Array.isArray(w.__gifHistory)) w.__gifHistory = [] as string[];
