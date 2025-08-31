@@ -1615,7 +1615,7 @@ const AnswerGifSmart: React.FC<{ query?: string; answer?: string; related?: Rela
     const stop = new Set(['the','a','an','and','or','for','of','to','is','in','on','with','at','by','from','about','this','that','what','which','who','how','are','our']);
     const primaryKw = base.toLowerCase().split(/[^a-z0-9]+/).filter(w => w && w.length > 2 && !stop.has(w)).slice(0, 6);
 
-    const banned = ['person','people','man','woman','men','women','girl','boy','kid','baby','face','selfie','actor','actress','celebrity','human','crowd','kiss','dance','dancing','hug','wedding','party','football','cricket','basketball','reaction','meme','fail','when you','me:','her:','him:','zombie','brain','cat','dog','glitch','distort','distortion','noisy','noise','static','grain','datamosh','matrix','error','404','bug','broken','corrupt','corrupted','scanline','hacker','hack','leak','malware','virus','bloody','gore','nsfw','explicit','nudity','nude','sexy','thirst','twerk','prank'];
+    const banned = ['person','man','woman','men','women','girl','boy','kid','baby','face','selfie','actor','actress','celebrity','human','crowd','kiss','dance','dancing','hug','wedding','party','football','cricket','basketball','reaction','meme','fail','when you','me:','her:','him:','zombie','brain','cat','dog','glitch','distort','distortion','noisy','noise','static','grain','datamosh','matrix','error','404','bug','broken','corrupt','corrupted','scanline','hacker','hack','leak','malware','virus','bloody','gore','nsfw','explicit','nudity','nude','sexy','thirst','twerk','prank'];
     const irrelevant = ['meme','reaction','fail','wtf','omg','lol','lmao','vine'];
 
     const isBanned = (s?: string) => {
@@ -1635,6 +1635,39 @@ const AnswerGifSmart: React.FC<{ query?: string; answer?: string; related?: Rela
     };
 
     const buildQuery = (cat: Cat) => `${catTokens[cat].slice(0,5).join(' ')} ${primaryKw.slice(0,3).join(' ')} professional clean minimal icon illustration animated gif`;
+
+    const extractSubject = (t: string): Cat | 'payroll' | 'leave' | 'office' | 'hr' | 'meeting' | 'project' | 'engagement' | 'communication' => {
+      const s = t.toLowerCase();
+      if (/(payroll|salary|salaries|compensation|payslip|pay slip|payment|invoice)/.test(s)) return 'payroll';
+      if (/(leave|vacation|holiday|pto|time off)/.test(s)) return 'leave';
+      if (/(office|location|address|headquarters|hq|branch|map|route|pin|directions)/.test(s)) return 'office';
+      if (/(^|\b)(hr|human resources)\b|policy|help|support/.test(s)) return 'hr';
+      if (/(meeting|calendar|schedule|appointment|call|conference)/.test(s)) return 'meeting';
+      if (/(project|delivery|deadline|milestone|release|deployment)/.test(s)) return 'project';
+      if (/(engagement|culture|team building|morale|recognition)/.test(s)) return 'engagement';
+      if (/(communicat|message|email|chat|collaborat)/.test(s)) return 'communication';
+      if (isServices) return 'services';
+      if (isLocation) return 'location';
+      if (isSuccess) return 'success';
+      return 'general';
+    };
+
+    const subject = extractSubject(text);
+
+    const subjectQueries: Record<string, string[]> = {
+      payroll: ['money icon animation gif','salary icon animation gif','payment icon animation gif','invoice icon animation gif'],
+      leave: ['calendar animation gif','vacation calendar icon gif','holiday calendar icon gif'],
+      office: ['map pin animation gif','office building animation gif','world map animation gif'],
+      hr: ['handshake animation gif','hr support icon gif','help desk icon animation gif'],
+      meeting: ['meeting calendar animation gif','conference room icon gif','video call icon animation gif','communication animation gif'],
+      project: ['project delivery icon animation gif','checklist animation gif','rocket launch minimal icon gif','progress bar animation gif'],
+      engagement: ['teamwork icon gif','collaboration icon animation gif','team collaboration icon animation gif'],
+      communication: ['communication animation gif','chat bubble icon animation gif','message icon animation gif'],
+      services: ['technology circuit animation icon','cloud server animation icon','devops pipeline animation icon','ai robot arm chip animation icon'],
+      location: ['animated world map icon','location pin map animation','office building animation loop'],
+      success: ['success checkmark animation icon','celebration confetti animation','trophy badge animation icon'],
+      general: ['globe animation icon','handshake icon animation','team collaboration icon animation']
+    };
 
     const scoreMeta = (meta: string, url: string, cat: Cat) => {
       let score = 0;
@@ -1683,7 +1716,10 @@ const AnswerGifSmart: React.FC<{ query?: string; answer?: string; related?: Rela
     };
 
     const searchBoth = async (queries: string[]) => {
-      for (const q of queries) {
+      const seen = new Set<string>();
+      for (const raw of queries) {
+        const q = raw.trim();
+        if (!q || seen.has(q)) continue; seen.add(q);
         const t1 = await tryTenor(q);
         if (!cancelled && t1?.url) { setGif({ url: t1.url!, link: t1.link, title: t1.title }); return true; }
         const g1 = await tryGiphy(q);
@@ -1692,19 +1728,21 @@ const AnswerGifSmart: React.FC<{ query?: string; answer?: string; related?: Rela
       return false;
     };
 
-    const fallbacksByCategory: Record<Cat, string[]> = {
-      location: ['animated world map icon','location pin map animation','office building animation loop'],
-      services: ['technology circuit animation icon','cloud server animation icon','devops pipeline animation icon','ai robot arm chip animation icon'],
-      success: ['success checkmark animation icon','celebration confetti animation','trophy badge animation icon'],
-      general: ['globe animation icon','handshake icon animation','team collaboration icon animation']
-    };
+    const strictFallbacks = [
+      'office building animation gif',
+      'teamwork icon gif',
+      'business success animation gif',
+      'communication animation gif'
+    ];
 
     (async () => {
-      const main = buildQuery(category);
-      if (await searchBoth([main])) return;
-      const cats = fallbacksByCategory[category];
-      if (await searchBoth(cats)) return;
-      await searchBoth(fallbacksByCategory.general);
+      const prioritized = [
+        ...(subjectQueries[subject] || []),
+        buildQuery(category)
+      ];
+      if (await searchBoth(prioritized)) return;
+      if (await searchBoth(strictFallbacks)) return;
+      await searchBoth(subjectQueries.general);
     })();
 
     return () => { cancelled = true; };
