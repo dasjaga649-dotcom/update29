@@ -1123,7 +1123,7 @@ const MessageActions: React.FC<{
           .map(i => `<div style=\"margin: 10px 0;\"><div style=\"font-weight:600;color:#374151;margin-bottom:6px;\">${i.title}</div><img src="${i.image}" alt="${i.title}" style="max-width:100%;height:auto;border:1px solid #e5e7eb;border-radius:8px"/></div>`)
           .join('');
         const files = (message.response?.file_links || [])
-          .map(f => `<div style=\"margin:6px 0;\"><span>��� </span><a href="${f.url}" target="_blank" style="color:#2563eb;text-decoration:none;">${f.title}</a></div>`)
+          .map(f => `<div style=\"margin:6px 0;\"><span>📄 </span><a href="${f.url}" target="_blank" style="color:#2563eb;text-decoration:none;">${f.title}</a></div>`)
           .join('');
         const pages = (message.response?.related_content || [])
           .map(p => `<div style=\"margin:6px 0;\"><span>🔗 </span><a href="${p.url}" target="_blank" style="color:#2563eb;text-decoration:none;">${p.title}</a></div>`)
@@ -1808,7 +1808,8 @@ const AnswerGifSmart: React.FC<{ query?: string; answer?: string; related?: Rela
       project: ['checklist','progress','rocket','delivery','task','milestone'],
       engagement: ['team','teamwork','collaboration'],
       communication: ['communication','chat','message','email','support'],
-      industries: ['industry','factory','gear','cog','cogs','sectors','sector','icons','grid']
+      industries: ['industry','factory','gear','cog','cogs','sectors','sector','icons','grid'],
+      contact: ['phone','call','email','mail','envelope','support','headset','contact']
     };
     const matchesRequired = (meta: string, subj: string) => {
       const req = requiredBySubject[subj] || [];
