@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { marked } from 'marked';
 import './App.css';
-import Navigation from './components/Navigation';
 import { jsPDF } from 'jspdf';
 import html2canvas from 'html2canvas';
 import { Document as DocxDocument, Packer, Paragraph, Table as DocxTable, ImageRun } from 'docx';
@@ -475,15 +474,11 @@ function App() {
   };
 
 
-  const handleNavigation = (page: 'client' | 'chat') => {
-    setCurrentPage(page);
-    setShowMenu(false);
-  };
 
   if (currentPage === 'client') {
     return (
       <div className="client-page">
-        <Navigation currentPage={currentPage} onNavigate={handleNavigation} />
+        
 
         {/* Main Content */}
         <main className="client-main">
@@ -555,7 +550,7 @@ function App() {
   // Chat Page
   return (
     <div className="bg-white body" id='body'>
-      <Navigation currentPage={currentPage} onNavigate={handleNavigation} />
+      
       {/* Chat History Panel */}
       <div id="chat-history" className="chat-history-container">
         {messages.map((message) => (
@@ -928,52 +923,34 @@ const MessageActions: React.FC<{
             renderTables(message.text || '', message.response?.tables || [])
           )
         );
-
         const relatedImages = (message.response?.related_content || [])
           .filter(i => i.image)
-          .map(i => `<div style="margin: 10px 0;">
-              <div style="font-weight:600;color:#374151;margin-bottom:6px;">${i.title}</div>
-              <img src="${i.image}" alt="${i.title}" style="max-width:100%;height:auto;border:1px solid #e5e7eb;border-radius:8px"/>
-            </div>`)
+          .map(i => `<div style="margin: 10px 0;"><div style=\"font-weight:600;color:#374151;margin-bottom:6px;\">${i.title}</div><img src="${i.image}" alt="${i.title}" style="max-width:100%;height:auto;border:1px solid #e5e7eb;border-radius:8px"/></div>`)
           .join('');
-
         const files = (message.response?.file_links || [])
-          .map(f => `<div style="margin:6px 0;"><span>📄 </span><a href="${f.url}" target="_blank" style="color:#2563eb;text-decoration:none;">${f.title}</a></div>`)
+          .map(f => `<div style=\"margin:6px 0;\"><span>📄 </span><a href="${f.url}" target="_blank" style="color:#2563eb;text-decoration:none;">${f.title}</a></div>`)
           .join('');
-
         const pages = (message.response?.related_content || [])
-          .map(p => `<div style="margin:6px 0;"><span>🔗 </span><a href="${p.url}" target="_blank" style="color:#2563eb;text-decoration:none;">${p.title}</a></div>`)
+          .map(p => `<div style=\"margin:6px 0;\"><span>🔗 </span><a href="${p.url}" target="_blank" style="color:#2563eb;text-decoration:none;">${p.title}</a></div>`)
           .join('');
-
         return `
-          <div style="padding:24px; font-family: Arial, Helvetica, sans-serif; color:#1f2937;">
-            ${message.query ? `<h1 style="font-size:18px;margin:0 0 16px 0;color:#111827;">${message.query}</h1>` : ''}
+          <div style="padding:24px; font-family: Arial, Helvetica, sans-serif; color:#1f2937; background:#fff;">
+            ${message.query ? `<h1 style=\"font-size:18px;margin:0 0 16px 0;color:#111827;\">${message.query}</h1>` : ''}
             <div class="answer-block">${htmlAnswer}</div>
-            ${relatedImages ? `<h2 style="font-size:16px;margin:18px 0 8px 0;color:#111827;">Related Images</h2>${relatedImages}` : ''}
-            ${files ? `<h2 style="font-size:16px;margin:18px 0 8px 0;color:#111827;">Files</h2>${files}` : ''}
-            ${pages ? `<h2 style="font-size:16px;margin:18px 0 8px 0;color:#111827;">Related Pages</h2>${pages}` : ''}
+            ${relatedImages ? `<h2 style=\"font-size:16px;margin:18px 0 8px 0;color:#111827;\">Related Images</h2>${relatedImages}` : ''}
+            ${files ? `<h2 style=\"font-size:16px;margin:18px 0 8px 0;color:#111827;\">Files</h2>${files}` : ''}
+            ${pages ? `<h2 style=\"font-size:16px;margin:18px 0 8px 0;color:#111827;\">Related Pages</h2>${pages}` : ''}
           </div>
-          <style>
-            .answer-block { margin-top: 8px; }
-            .answer-block table { width:100%; border-collapse: collapse; margin: 12px 0; }
-            .answer-block th, .answer-block td { border: 1px solid #e5e7eb; padding: 8px; text-align:left; }
-            .answer-block thead { background:#f3f4f6; }
-            .answer-block img { max-width: 100%; height:auto; }
-            .answer-block p { margin: 8px 0; }
-            .answer-block ul { margin: 8px 0 8px 16px; }
-            .answer-block ol { margin: 8px 0 8px 16px; }
-            .answer-block h1,.answer-block h2,.answer-block h3 { margin: 12px 0 6px 0; }
-            code { background:#f3f4f6; padding:2px 4px; border-radius:4px; }
-          </style>
         `;
       };
 
-      const createTempContainer = (html: string): HTMLDivElement => {
+      const createTempContainer = (html: string, widthPx: number): HTMLDivElement => {
         const el = document.createElement('div');
         el.style.position = 'fixed';
         el.style.left = '-10000px';
         el.style.top = '0';
-        el.style.width = '800px';
+        el.style.width = `${widthPx}px`;
+        el.style.background = '#fff';
         el.innerHTML = html;
         document.body.appendChild(el);
         return el;
@@ -981,44 +958,87 @@ const MessageActions: React.FC<{
 
       const inlineImages = async (root: HTMLElement) => {
         const imgs = Array.from(root.querySelectorAll('img')) as HTMLImageElement[];
-        const fallback = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="64" height="24" viewBox="0 0 64 24"><rect width="64" height="24" fill="%23f3f4f6"/><text x="8" y="16" font-size="12" fill="%236b7280">Image</text></svg>';
-        await Promise.all(
-          imgs.map(async (img) => {
-            const src = img.getAttribute('src') || '';
-            const proxied = getExportableImageUrl(src);
-            img.src = proxied;
-            await new Promise<void>((resolve) => {
-              img.onload = () => resolve();
-              img.onerror = () => { img.src = fallback; resolve(); };
-            });
-          })
-        );
+        const fallback = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="64" height="24" viewBox="0 0 64 24"><rect width="64" height="24" fill="%23ffffff"/><text x="8" y="16" font-size="12" fill="%236b7280">Image</text></svg>';
+        await Promise.all(imgs.map(async (img) => {
+          const src = img.getAttribute('src') || '';
+          const proxied = getExportableImageUrl(src);
+          img.src = proxied;
+          await new Promise<void>((resolve) => {
+            img.onload = () => resolve();
+            img.onerror = () => { img.src = fallback; resolve(); };
+          });
+        }));
       };
 
+      const pdf = new jsPDF('p', 'pt', 'a4');
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+      const margin = 36; // keep decent margins
+      const contentWidth = pageWidth - margin * 2;
+
       const html = buildExportHtml();
-      const container = createTempContainer(html);
+      const container = createTempContainer(html, Math.floor(contentWidth));
       await inlineImages(container);
 
-      const canvas = await html2canvas(container, { scale: 2, useCORS: true });
-      const imgData = canvas.toDataURL('image/png');
+      const root = container.firstElementChild as HTMLElement;
+      const blocks: HTMLElement[] = [];
+      const collectBlocks = (el: HTMLElement) => {
+        Array.from(el.children).forEach((child) => {
+          const c = child as HTMLElement;
+          if (c.classList && c.classList.contains('answer-block')) {
+            Array.from(c.children).forEach(gc => blocks.push(gc as HTMLElement));
+          } else {
+            blocks.push(c);
+          }
+        });
+      };
+      if (root) collectBlocks(root);
 
-      const pdf = new jsPDF('p', 'pt', 'a4');
-      const pdfWidth = pdf.internal.pageSize.getWidth();
-      const pdfHeight = pdf.internal.pageSize.getHeight();
-      const imgWidth = pdfWidth;
-      const imgHeight = (canvas.height * imgWidth) / canvas.width;
+      let y = margin;
+      const blockSpacing = 12;
 
-      let heightLeft = imgHeight;
-      let position = 0;
+      const addSlice = (srcCanvas: HTMLCanvasElement, sy: number, sh: number) => {
+        const ratio = contentWidth / srcCanvas.width;
+        const sliceHeightPt = sh * ratio;
+        if (y + sliceHeightPt > pageHeight - margin) {
+          pdf.addPage();
+          y = margin;
+        }
+        const sliceCanvas = document.createElement('canvas');
+        sliceCanvas.width = srcCanvas.width;
+        sliceCanvas.height = sh;
+        const sctx = sliceCanvas.getContext('2d')!;
+        sctx.drawImage(srcCanvas, 0, sy, srcCanvas.width, sh, 0, 0, sliceCanvas.width, sh);
+        const data = sliceCanvas.toDataURL('image/png');
+        pdf.addImage(data, 'PNG', margin, y, contentWidth, sliceHeightPt);
+        y += sliceHeightPt + blockSpacing;
+      };
 
-      pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
-      heightLeft -= pdfHeight;
+      for (const node of blocks) {
+        const canvas = await html2canvas(node, { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
+        const ratio = contentWidth / canvas.width;
+        const hPt = canvas.height * ratio;
+        const remaining = pageHeight - margin - y;
 
-      while (heightLeft > 0) {
-        position = heightLeft - imgHeight;
-        pdf.addPage();
-        pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
-        heightLeft -= pdfHeight;
+        if (hPt <= remaining) {
+          pdf.addImage(canvas.toDataURL('image/png'), 'PNG', margin, y, contentWidth, hPt);
+          y += hPt + blockSpacing;
+        } else if (hPt <= pageHeight - margin * 2) {
+          pdf.addPage();
+          y = margin;
+          pdf.addImage(canvas.toDataURL('image/png'), 'PNG', margin, y, contentWidth, hPt);
+          y += hPt + blockSpacing;
+        } else {
+          // Element taller than a page: slice into page-sized chunks with spacing
+          const availablePt = pageHeight - margin * 2;
+          const pagePixelHeight = Math.floor(availablePt / ratio);
+          let offset = 0;
+          while (offset < canvas.height) {
+            const sliceHeight = Math.min(pagePixelHeight, canvas.height - offset);
+            addSlice(canvas, offset, sliceHeight);
+            offset += sliceHeight;
+          }
+        }
       }
 
       pdf.save('hutech-response.pdf');
@@ -1031,72 +1051,49 @@ const MessageActions: React.FC<{
 
   const generateMarkdown = async () => {
     try {
-      const buildExportHtml = (): string => {
-        const htmlAnswer = safeRenderMarkdown(
-          renderIcons(
-            renderTables(message.text || '', message.response?.tables || [])
-          )
-        );
-        const relatedImages = (message.response?.related_content || [])
-          .filter(i => i.image)
-          .map(i => `<div style="margin: 10px 0;"><div style="font-weight:600;color:#374151;margin-bottom:6px;">${i.title}</div><img src="${i.image}" alt="${i.title}" style="max-width:100%;height:auto;border:1px solid #e5e7eb;border-radius:8px"/></div>`)
-          .join('');
-        const files = (message.response?.file_links || [])
-          .map(f => `<div style="margin:6px 0;"><span>📄 </span><a href="${f.url}" target="_blank" style="color:#2563eb;text-decoration:none;">${f.title}</a></div>`)
-          .join('');
-        const pages = (message.response?.related_content || [])
-          .map(p => `<div style="margin:6px 0;"><span>🔗 </span><a href="${p.url}" target="_blank" style="color:#2563eb;text-decoration:none;">${p.title}</a></div>`)
-          .join('');
-        return `
-          <div style="padding:24px; font-family: Arial, Helvetica, sans-serif; color:#1f2937; background:#fff;">
-            ${message.query ? `<h1 style="font-size:18px;margin:0 0 16px 0;color:#111827;">${message.query}</h1>` : ''}
-            <div class="answer-block">${htmlAnswer}</div>
-            ${relatedImages ? `<h2 style="font-size:16px;margin:18px 0 8px 0;color:#111827;">Related Images</h2>${relatedImages}` : ''}
-            ${files ? `<h2 style="font-size:16px;margin:18px 0 8px 0;color:#111827;">Files</h2>${files}` : ''}
-            ${pages ? `<h2 style="font-size:16px;margin:18px 0 8px 0;color:#111827;">Related Pages</h2>${pages}` : ''}
-          </div>
-        `;
+      const tablesToMarkdown = (tbl: Table): string => {
+        const header = tbl.headers?.length ? `${tbl.headers.join(' | ')}\n${tbl.headers.map(() => '---').join(' | ')}` : '';
+        const rows = tbl.rows.map(r => r.join(' | ')).join('\n');
+        const body = [header, rows].filter(Boolean).join('\n');
+        return body ? `\n\n${tbl.title ? `**${tbl.title}**\n` : ''}${body}\n` : '';
       };
-      const createTempContainer = (html: string): HTMLDivElement => {
-        const el = document.createElement('div');
-        el.style.position = 'fixed';
-        el.style.left = '-10000px';
-        el.style.top = '0';
-        el.style.width = '800px';
-        el.innerHTML = html;
-        document.body.appendChild(el);
-        return el;
-      };
-      const inlineImages = async (root: HTMLElement) => {
-        const imgs = Array.from(root.querySelectorAll('img')) as HTMLImageElement[];
-        const fallback = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="64" height="24" viewBox="0 0 64 24"><rect width="64" height="24" fill="%23f3f4f6"/><text x="8" y="16" font-size="12" fill="%236b7280">Image</text></svg>';
-        await Promise.all(
-          imgs.map(async (img) => {
-            const src = img.getAttribute('src') || '';
-            const proxied = getExportableImageUrl(src);
-            img.src = proxied;
-            await new Promise<void>((resolve) => {
-              img.onload = () => resolve();
-              img.onerror = () => { img.src = fallback; resolve(); };
-            });
-          })
-        );
-      };
-      const html = buildExportHtml();
-      const container = createTempContainer(html);
-      await inlineImages(container);
-      const canvas = await html2canvas(container, { scale: 2, useCORS: true });
-      const dataUrl = canvas.toDataURL('image/png');
-      document.body.removeChild(container);
 
-      let markdown = `![${message.query || 'Husqy response'}](${dataUrl})\n\n`;
-      if (message.response?.file_links?.length) {
-        markdown += '## Files\n\n';
-        message.response.file_links.forEach(link => { markdown += `- [${link.title}](${link.url})\n`; });
+      let answerMd = preprocessResponse(message.text || '').replace(/\[ICON:.*?\]/g, '');
+
+      if (message.response?.tables && message.response.tables.length) {
+        let replaced = false;
+        message.response.tables.forEach(tbl => {
+          const ph = `[TABLE:${tbl.title}]`;
+          if (answerMd.includes(ph)) {
+            answerMd = answerMd.replace(ph, tablesToMarkdown(tbl));
+            replaced = true;
+          }
+        });
+        if (!replaced) {
+          answerMd += '\n' + message.response.tables.map(tablesToMarkdown).join('\n');
+        }
       }
+
+      let markdown = '';
+      if (message.query) markdown += `# ${message.query}\n\n`;
+      markdown += `${answerMd.trim()}\n`;
+
       if (message.response?.related_content?.length) {
-        markdown += '\n## Related Pages\n\n';
-        message.response.related_content.forEach(item => { markdown += `- [${item.title}](${item.url})\n`; });
+        const imgs = message.response.related_content.filter(i => i.image);
+        if (imgs.length) {
+          markdown += `\n## Related Images\n\n`;
+          imgs.forEach(i => { markdown += `![${i.title}](${i.image})\n\n`; });
+        }
+        const pages = message.response.related_content.filter(i => !i.image);
+        if (pages.length) {
+          markdown += `\n## Related Pages\n\n`;
+          pages.forEach(p => { markdown += `- [${p.title}](${p.url})\n`; });
+        }
+      }
+
+      if (message.response?.file_links?.length) {
+        markdown += `\n## Files\n\n`;
+        message.response.file_links.forEach(link => { markdown += `- [${link.title}](${link.url})\n`; });
       }
 
       const blob = new Blob([markdown], { type: 'text/markdown' });
@@ -1115,7 +1112,6 @@ const MessageActions: React.FC<{
   const generateDOCX = async () => {
     try {
       const children: (Paragraph | DocxTable)[] = [];
-
       const buildExportHtml = (): string => {
         const htmlAnswer = safeRenderMarkdown(
           renderIcons(
@@ -1124,21 +1120,21 @@ const MessageActions: React.FC<{
         );
         const relatedImages = (message.response?.related_content || [])
           .filter(i => i.image)
-          .map(i => `<div style="margin: 10px 0;"><div style="font-weight:600;color:#374151;margin-bottom:6px;">${i.title}</div><img src="${i.image}" alt="${i.title}" style="max-width:100%;height:auto;border:1px solid #e5e7eb;border-radius:8px"/></div>`)
+          .map(i => `<div style=\"margin: 10px 0;\"><div style=\"font-weight:600;color:#374151;margin-bottom:6px;\">${i.title}</div><img src="${i.image}" alt="${i.title}" style="max-width:100%;height:auto;border:1px solid #e5e7eb;border-radius:8px"/></div>`)
           .join('');
         const files = (message.response?.file_links || [])
-          .map(f => `<div style="margin:6px 0;"><span>📄 </span><a href="${f.url}" target="_blank" style="color:#2563eb;text-decoration:none;">${f.title}</a></div>`)
+          .map(f => `<div style=\"margin:6px 0;\"><span>📄 </span><a href="${f.url}" target="_blank" style="color:#2563eb;text-decoration:none;">${f.title}</a></div>`)
           .join('');
         const pages = (message.response?.related_content || [])
-          .map(p => `<div style="margin:6px 0;"><span>🔗 </span><a href="${p.url}" target="_blank" style="color:#2563eb;text-decoration:none;">${p.title}</a></div>`)
+          .map(p => `<div style=\"margin:6px 0;\"><span>🔗 </span><a href="${p.url}" target="_blank" style="color:#2563eb;text-decoration:none;">${p.title}</a></div>`)
           .join('');
         return `
           <div style="padding:24px; font-family: Arial, Helvetica, sans-serif; color:#1f2937; background:#fff;">
-            ${message.query ? `<h1 style="font-size:18px;margin:0 0 16px 0;color:#111827;">${message.query}</h1>` : ''}
+            ${message.query ? `<h1 style=\"font-size:18px;margin:0 0 16px 0;color:#111827;\">${message.query}</h1>` : ''}
             <div class="answer-block">${htmlAnswer}</div>
-            ${relatedImages ? `<h2 style="font-size:16px;margin:18px 0 8px 0;color:#111827;">Related Images</h2>${relatedImages}` : ''}
-            ${files ? `<h2 style="font-size:16px;margin:18px 0 8px 0;color:#111827;">Files</h2>${files}` : ''}
-            ${pages ? `<h2 style="font-size:16px;margin:18px 0 8px 0;color:#111827;">Related Pages</h2>${pages}` : ''}
+            ${relatedImages ? `<h2 style=\"font-size:16px;margin:18px 0 8px 0;color:#111827;\">Related Images</h2>${relatedImages}` : ''}
+            ${files ? `<h2 style=\"font-size:16px;margin:18px 0 8px 0;color:#111827;\">Files</h2>${files}` : ''}
+            ${pages ? `<h2 style=\"font-size:16px;margin:18px 0 8px 0;color:#111827;\">Related Pages</h2>${pages}` : ''}
           </div>
         `;
       };
@@ -1148,11 +1144,12 @@ const MessageActions: React.FC<{
       el.style.left = '-10000px';
       el.style.top = '0';
       el.style.width = '800px';
+      el.style.background = '#fff';
       el.innerHTML = buildExportHtml();
       document.body.appendChild(el);
 
       const imgs = Array.from(el.querySelectorAll('img')) as HTMLImageElement[];
-      const fallback = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="64" height="24" viewBox="0 0 64 24"><rect width="64" height="24" fill="%23f3f4f6"/><text x="8" y="16" font-size="12" fill="%236b7280">Image</text></svg>';
+      const fallback = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="64" height="24" viewBox="0 0 64 24"><rect width="64" height="24" fill="%23ffffff"/><text x="8" y="16" font-size="12" fill="%236b7280">Image</text></svg>';
       await Promise.all(imgs.map(async (img) => {
         const src = img.getAttribute('src') || '';
         const proxied = getExportableImageUrl(src);
@@ -1163,16 +1160,53 @@ const MessageActions: React.FC<{
         });
       }));
 
-      const canvas = await html2canvas(el, { scale: 2, useCORS: true });
-      const dataUrl = canvas.toDataURL('image/png');
-      document.body.removeChild(el);
+      const root = el.firstElementChild as HTMLElement;
+      const blocks: HTMLElement[] = [];
+      const collectBlocks = (node: HTMLElement) => {
+        Array.from(node.children).forEach((child) => {
+          const c = child as HTMLElement;
+          if (c.classList && c.classList.contains('answer-block')) {
+            Array.from(c.children).forEach(gc => blocks.push(gc as HTMLElement));
+          } else {
+            blocks.push(c);
+          }
+        });
+      };
+      if (root) collectBlocks(root);
 
-      const buf = await (await fetch(dataUrl)).arrayBuffer();
-      const data = new Uint8Array(buf);
       const maxWidth = 600;
-      const width = Math.min(maxWidth, canvas.width);
-      const height = Math.round((width / canvas.width) * canvas.height);
-      children.push(new Paragraph({ children: [ new ImageRun({ data, transformation: { width, height } } as any) ] }));
+      const sliceMaxPx = 1400; // avoid extremely tall single images in docx
+
+      const pushCanvas = async (cnv: HTMLCanvasElement) => {
+        const ratio = Math.min(1, maxWidth / cnv.width);
+        const width = Math.round(cnv.width * ratio);
+        const height = Math.round(cnv.height * ratio);
+        const dataUrl = cnv.toDataURL('image/png');
+        const buf = await (await fetch(dataUrl)).arrayBuffer();
+        const data = new Uint8Array(buf);
+        children.push(new Paragraph({ children: [ new ImageRun({ data, transformation: { width, height } } as any) ], spacing: { after: 200 } }));
+      };
+
+      for (const node of blocks) {
+        const canvas = await html2canvas(node, { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
+        if (canvas.height > sliceMaxPx) {
+          let offset = 0;
+          while (offset < canvas.height) {
+            const h = Math.min(sliceMaxPx, canvas.height - offset);
+            const slice = document.createElement('canvas');
+            slice.width = canvas.width;
+            slice.height = h;
+            const sctx = slice.getContext('2d')!;
+            sctx.drawImage(canvas, 0, offset, canvas.width, h, 0, 0, slice.width, h);
+            await pushCanvas(slice);
+            offset += h;
+          }
+        } else {
+          await pushCanvas(canvas);
+        }
+      }
+
+      document.body.removeChild(el);
 
       const doc = new DocxDocument({ sections: [{ properties: {}, children }] });
       const blob = await Packer.toBlob(doc);
@@ -1398,6 +1432,7 @@ const BotMessage: React.FC<{
     });
   }, [message.text]);
 
+
   return (
     <div className="flex items-start justify-center">
       <div className="max-w-3xl w-full">
@@ -1418,6 +1453,11 @@ const BotMessage: React.FC<{
               )
             }} />
           </div>
+        )}
+
+        {/* Context GIF appears after the answer */}
+        {message.id !== 1 && (
+          <AnswerGifSmart query={message.query} answer={message.text} related={response?.related_content} />
         )}
 
         {/* Action Buttons - Hide for welcome message */}
@@ -1557,6 +1597,379 @@ const RelatedContentCarousel: React.FC<{ items: RelatedContent[] }> = ({ items }
       </div>
     </div>
   );
+};
+
+const AnswerGifSmart: React.FC<{ query?: string; answer?: string; related?: RelatedContent[] }> = ({ query, answer, related }) => {
+  const [gif, setGif] = useState<{ url: string; link?: string; title?: string } | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+
+    const base = (query && query.trim()) || (answer || '').slice(0, 200);
+    const text = `${base} ${(related || []).map(r => `${r.title} ${r.url}`).join(' ')}`.toLowerCase();
+    const intentText = (query || '').toLowerCase();
+
+    const isLocation = /(\boffice|offices|location|address|headquarters|\bhq\b|branch|where|map|directions|route|campus|city|country|state|bengaluru|bangalore|delhi|mumbai|london|new york)/i.test(intentText || text);
+    const isSuccess = /(success|successful|booked|booking|confirmed|confirmation|done|completed|achieved|congrats|congratulations|win|victory|approved)/i.test(intentText || text);
+    const isServices = /(service|services|ai|artificial intelligence|machine learning|ml|devops|cloud|kubernetes|sre|hr|human resources|recruit|hiring|staffing|consulting|ecommerce|analytics|data|software|app|development|website|web|mobile|it|security|network|industry|industries|sector|sectors|domain|domains)/i.test(intentText || text);
+
+    type Cat = 'location' | 'services' | 'success' | 'general';
+    const category: Cat = isSuccess ? 'success' : isLocation ? 'location' : isServices ? 'services' : 'general';
+
+    const stop = new Set(['the','a','an','and','or','for','of','to','is','in','on','with','at','by','from','about','this','that','what','which','who','how','are','our','hutech','humantech','solutions','solution','private','limited','inc','llc','pvt','ltd','company','brand','logo','logos','contact']);
+    const primaryKw = base.toLowerCase().split(/[^a-z0-9]+/).filter(w => w && w.length > 2 && !stop.has(w)).slice(0, 6);
+
+    const banned = ['person','man','woman','men','women','girl','boy','kid','baby','face','selfie','actor','actress','celebrity','human','crowd','kiss','dance','dancing','hug','wedding','party','football','cricket','basketball','reaction','meme','fail','when you','me:','her:','him:','zombie','brain','cat','dog','glitch','distort','distortion','noisy','noise','static','grain','datamosh','matrix','error','404','bug','broken','corrupt','corrupted','scanline','hacker','hack','leak','malware','virus','bloody','gore','nsfw','explicit','nudity','nude','sexy','thirst','twerk','prank','heart','love','valentine','cute','kawaii','anime','manga','sakura','cherry blossom','festival','logo','watermark','brand','branding','sponsor','sponsored','copyright','trademark','tm'];
+    const irrelevant = ['meme','reaction','fail','wtf','omg','lol','lmao','vine'];
+    const noisyOrCasual = ['song','lyrics','music','audio','tiktok','reel','shorts','cartoon','character','emoji','sticker','funny','yeah','oh yeah','yolo','prank','comic','subtitle','subtitles','caption','typography','letters','font','word','title','install','subscribe','welcome','click','download','promo','advert','ad','commercial','intro','fun','kaleidoscope','trippy','psychedelic','glitter','neon','pattern','texture'];
+
+    const isBanned = (s?: string) => {
+      const t = (s || '').toLowerCase();
+      return banned.some(k => t.includes(k));
+    };
+    const looksIrrelevant = (s?: string) => {
+      const t = (s || '').toLowerCase();
+      return irrelevant.some(k => t.includes(k));
+    };
+
+    const hasBranding = (s?: string) => {
+      const raw = s || '';
+      const t = raw.toLowerCase();
+      if (!t) return false;
+      if (/(logo|watermark|brand|branding|sponsor|sponsored|copyright|trademark|tm)/.test(t)) return true;
+      try {
+        const u = new URL(raw);
+        const host = (u.hostname || '').toLowerCase();
+        if (host.includes('giphy.com') || host.includes('tenor.com')) return false;
+        return true; // any other external domain implies branding
+      } catch {
+        // Not a valid URL string; fall back to regex but ignore giphy/tenor mentions
+        if (/\b(?!(?:giphy|tenor)\.)[a-z0-9-]+\.(com|net|org|io|ai|co|in)\b/.test(t)) return true;
+      }
+      return false;
+    };
+
+    const catTokens: Record<Cat, string[]> = {
+      location: ['map','globe','world map','location pin','marker','office building','city skyline','navigation','route','airplane','plane','airport','suitcase','teamwork','handshake','meeting'],
+      services: ['technology','circuit','code','server','cloud','pipeline','robot arm','ai chip','data','dashboard','network','laptop','shield','monitor'],
+      success: ['celebration','confetti','fireworks','checkmark','success badge','trophy','ribbon','party popper'],
+      general: ['business','technology','network','process','workflow','collaboration','globe','corporate','office building']
+    };
+
+    const buildQuery = (cat: Cat) => {
+      const toks = [...catTokens[cat]];
+      for (let i = toks.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [toks[i], toks[j]] = [toks[j], toks[i]]; }
+      const kw = [...primaryKw];
+      for (let i = kw.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [kw[i], kw[j]] = [kw[j], kw[i]]; }
+      return `${toks.slice(0,5).join(' ')} ${kw.slice(0,3).join(' ')} professional clean minimal icon illustration animated gif`;
+    };
+
+    const extractSubject = (t: string): Cat | 'payroll' | 'leave' | 'office' | 'hr' | 'meeting' | 'project' | 'engagement' | 'communication' | 'industries' | 'contact' => {
+      const s = t.toLowerCase();
+      if (/(payroll|salary|salaries|compensation|payslip|pay slip|payment|invoice)/.test(s)) return 'payroll';
+      if (/(leave|vacation|holiday|pto|time off)/.test(s)) return 'leave';
+      if (/(office|location|address|headquarters|hq|branch|map|route|pin|directions)/.test(s)) return 'office';
+      if (/(^|\b)(hr|human resources)\b|policy|help|support/.test(s)) return 'hr';
+      if (/(meeting|calendar|schedule|appointment|call|conference|consult|consultation)/.test(s)) return 'meeting';
+      if (/(contact|phone|email|reach|connect|get in touch|call us)/.test(s)) return 'contact';
+      if (/(industry|industries|sector|sectors|domain|domains)/.test(s)) return 'industries';
+      if (/(project|delivery|deadline|milestone|release|deployment)/.test(s)) return 'project';
+      if (/(engagement|culture|team building|morale|recognition)/.test(s)) return 'engagement';
+      if (/(communicat|message|email|chat|collaborat)/.test(s)) return 'communication';
+      if (isServices) return 'services';
+      if (isLocation) return 'location';
+      if (isSuccess) return 'success';
+      return 'general';
+    };
+
+    const subject = extractSubject(intentText || text);
+
+    const subjectQueries: Record<string, string[]> = {
+      payroll: [
+        'money icon animation gif',
+        'salary icon animation gif',
+        'payment icon animation gif',
+        'invoice icon animation gif',
+        'bank transaction icon animation gif',
+        'wallet coin minimal animation gif'
+      ],
+      leave: [
+        'calendar animation gif',
+        'vacation calendar icon gif',
+        'holiday calendar icon gif',
+        'date picker minimal animation gif',
+        'planner schedule icon gif'
+      ],
+      office: [
+        'map pin animation gif',
+        'office building animation gif',
+        'world map animation gif',
+        'navigation route animation gif',
+        'city skyline minimal animation gif',
+        'globe rotation icon animation gif'
+      ],
+      hr: [
+        'handshake animation gif',
+        'hr support icon gif',
+        'help desk icon animation gif',
+        'customer support headset icon animation gif',
+        'profile id card icon animation gif'
+      ],
+      meeting: [
+        'meeting handshake gif',
+        'business discussion gif',
+        'meeting calendar animation gif',
+        'conference room icon gif',
+        'video call icon animation gif',
+        'communication animation gif',
+        'presentation board icon animation gif'
+      ],
+      project: [
+        'project delivery icon animation gif',
+        'checklist animation gif',
+        'rocket launch minimal icon gif',
+        'progress bar animation gif',
+        'kanban board icon animation gif',
+        'task completed check icon animation gif'
+      ],
+      engagement: [
+        'teamwork icon gif',
+        'collaboration icon animation gif',
+        'team collaboration icon animation gif',
+        'people connect nodes network icon animation gif'
+      ],
+      communication: [
+        'communication animation gif',
+        'chat bubble icon animation gif',
+        'message icon animation gif',
+        'email send paper plane icon animation gif'
+      ],
+      industries: [
+        'industry icons animation gif',
+        'sectors icon animation gif',
+        'gear cogs animation gif',
+        'factory icon animation gif',
+        'manufacturing conveyor belt icon animation gif'
+      ],
+      contact: [
+        'phone handset icon animation gif',
+        'envelope email icon animation gif',
+        'support headset icon animation gif',
+        'contact us icon animation gif',
+        'call center operator icon animation gif'
+      ],
+      services: [
+        'technology circuit animation icon',
+        'cloud server animation icon',
+        'devops pipeline animation icon',
+        'ai robot arm chip animation icon',
+        'data analytics dashboard minimal icon animation gif',
+        'usa map technology icon animation gif',
+        'us map technology icon animation gif',
+        'global technology map minimal icon animation gif',
+        'digital transformation minimal icon animation gif'
+      ],
+      location: [
+        'animated world map icon',
+        'location pin map animation',
+        'office building animation loop',
+        'gps navigation route icon animation gif'
+      ],
+      success: [
+        'success checkmark animation icon',
+        'celebration confetti animation',
+        'trophy badge animation icon',
+        'success ribbon badge icon animation gif'
+      ],
+      general: [
+        'globe animation icon',
+        'handshake icon animation',
+        'team collaboration icon animation',
+        'corporate office building icon animation gif',
+        'business network nodes animation gif'
+      ],
+      about: [
+        'corporate office building icon animation gif',
+        'leadership team icon animation gif',
+        'company organization people icons animation gif',
+        'executive briefcase minimal icon animation gif'
+      ]
+    };
+
+    const scoreMeta = (meta: string, url: string, cat: Cat) => {
+      let score = 0;
+      if (!url) score -= 10;
+      if (isBanned(meta) || isBanned(url) || looksIrrelevant(meta)) score -= 100;
+      if (/(glitch|distort|noise|static|grain|datamosh|matrix|error|404|bug|broken|corrupt|scanline|hacker|hack|leak)/.test(meta)) score -= 80;
+      if (noisyOrCasual.some(k => meta.includes(k))) score -= 60;
+      catTokens[cat].forEach(k => { if (meta.includes(k)) score += 3; });
+      if (/(professional|clean|minimal|icon|illustration|diagram|flat|outline|line|animation|loop)/.test(meta)) score += 8;
+      if (/(abstract|pattern|texture|kaleidoscope|psychedelic|trippy|glitter|neon)/.test(meta)) score -= 35;
+      if (/(text|caption|meme|quote|typography|letters|word|title|font)/.test(meta)) score -= 40;
+      return score;
+    };
+
+    const tenorkey = process.env.REACT_APP_TENOR_KEY;
+    const giphykey = process.env.REACT_APP_GIPHY_KEY;
+
+    const requiredBySubject: Record<string, string[]> = {
+      office: ['map','pin','location','office','building','globe','world map','marker','route','city'],
+      leave: ['calendar','date','schedule'],
+      payroll: ['money','payment','invoice','rupee','dollar','coin','transaction'],
+      hr: ['handshake','support','help','hr'],
+      meeting: ['meeting','handshake','discussion','consult','consultation','calendar','video','call','conference','schedule'],
+      project: ['checklist','progress','rocket','delivery','task','milestone'],
+      engagement: ['team','teamwork','collaboration'],
+      communication: ['communication','chat','message','email','support'],
+      industries: ['industry','factory','gear','cog','cogs','sectors','sector','icons','grid'],
+      contact: ['phone','call','email','mail','envelope','support','headset','contact'],
+      services: ['technology','server','cloud','devops','ai','code','network','laptop'],
+      success: ['success','checkmark','trophy','confetti','celebration','badge'],
+      general: ['business','technology','network','process','workflow','collaboration','globe','office','corporate'],
+      about: ['company','office','team','leadership','corporate','organization']
+    };
+    const matchesRequired = (meta: string, subj: string) => {
+      const req = requiredBySubject[subj] || [];
+      if (!req.length) return true;
+      return req.some(k => meta.includes(k));
+    };
+
+    const MIN_SCORE = 10;
+
+    const wantsCharts = /(analytics|statistic|statistics|chart|graph|dashboard|metrics|kpi|report|reporting|data visualization|visualization)/.test((intentText || text));
+    const hasCharts = (s?: string) => /\b(graph|chart|plot|scatter|bar|line chart|pie chart|histogram|axis|3d|mesh|surface|contour)\b/i.test(s || '');
+
+    const getHistory = (): string[] => {
+      const w = window as any;
+      if (!Array.isArray(w.__gifHistory)) w.__gifHistory = [] as string[];
+      return w.__gifHistory as string[];
+    };
+    const pushHistory = (u: string) => {
+      const h = getHistory();
+      h.push(u);
+      if (h.length > 12) h.splice(0, h.length - 12);
+    };
+
+    const tryTenor = async (q: string): Promise<{url?: string; link?: string; title?: string} | null> => {
+      if (!tenorkey) return null;
+      try {
+        const r = await fetch(`https://tenor.googleapis.com/v2/search?q=${encodeURIComponent(q)}&key=${tenorkey}&limit=50&contentfilter=high&media_filter=gif,tinygif`);
+        const j = await r.json();
+        const items = Array.isArray(j?.results) ? j.results : [];
+        const ranked = items.map((it: any) => {
+          const url = it?.media_formats?.gif?.url || it?.media_formats?.tinygif?.url || '';
+          const meta = `${(it?.content_description||'')} ${(it?.h1_title||'')} ${((it?.tags||[]).join(' ')||'')} ${(it?.itemurl||'')}`.toLowerCase();
+          const score = scoreMeta(meta, url, category);
+          return { url, link: it?.itemurl as string | undefined, title: it?.content_description || it?.h1_title || 'gif', score, meta };
+        })
+        .filter((x: any) => x.url && /\.gif(\?|$)/i.test(x.url) && x.score >= MIN_SCORE && matchesRequired(x.meta, subject as string) && !hasBranding(x.meta) && !hasBranding(x.link || '') && (wantsCharts || !hasCharts(x.meta)))
+        .sort((a: any,b: any) => b.score - a.score);
+        const history = getHistory();
+        const pool = ranked.filter((r: any) => !history.includes(r.url));
+        const list = pool.length ? pool : ranked;
+        const top = list.slice(0, Math.min(8, list.length));
+        const idx = Math.floor(Math.pow(Math.random(), 1.7) * top.length);
+        const pick = top[idx] || list[0];
+        if (pick) pushHistory(pick.url);
+        return pick || null;
+      } catch { return null; }
+    };
+
+    const tryGiphy = async (q: string): Promise<{url?: string; link?: string; title?: string} | null> => {
+      if (!giphykey) return null;
+      try {
+        const r = await fetch(`https://api.giphy.com/v1/gifs/search?api_key=${giphykey}&q=${encodeURIComponent(q)}&limit=50&rating=g&lang=en`);
+        const j = await r.json();
+        const items = Array.isArray(j?.data) ? j.data : [];
+        const ranked = items.map((it: any) => {
+          const url = it?.images?.downsized?.url || it?.images?.original?.url || '';
+          const meta = `${it?.title||''} ${it?.slug||''} ${it?.url||''}`.toLowerCase();
+          const score = scoreMeta(meta, url, category);
+          return { url, link: it?.url as string | undefined, title: it?.title || 'gif', score, meta };
+        })
+        .filter((x: any) => x.url && /\.gif(\?|$)/i.test(x.url) && x.score >= MIN_SCORE && matchesRequired(x.meta, subject as string) && !hasBranding(x.meta) && !hasBranding(x.link || '') && (wantsCharts || !hasCharts(x.meta)))
+        .sort((a: any,b: any) => b.score - a.score);
+        const history = getHistory();
+        const pool = ranked.filter((r: any) => !history.includes(r.url));
+        const list = pool.length ? pool : ranked;
+        const top = list.slice(0, Math.min(8, list.length));
+        const idx = Math.floor(Math.pow(Math.random(), 1.7) * top.length);
+        const pick = top[idx] || list[0];
+        if (pick) pushHistory(pick.url);
+        return pick || null;
+      } catch { return null; }
+    };
+
+    const searchBoth = async (queries: string[]) => {
+      const seen = new Set<string>();
+      for (const raw of queries) {
+        const q = raw.trim();
+        if (!q || seen.has(q)) continue; seen.add(q);
+        const t1 = await tryTenor(q);
+        if (!cancelled && t1?.url) { setGif({ url: t1.url!, link: t1.link, title: t1.title }); return true; }
+        const g1 = await tryGiphy(q);
+        if (!cancelled && g1?.url) { setGif({ url: g1.url!, link: g1.link, title: g1.title }); return true; }
+      }
+      return false;
+    };
+
+    const strictFallbacks = [
+      'business teamwork animation gif',
+      'office building gif',
+      'technology innovation gif',
+      'customer support animation gif',
+      'globe rotation minimal icon gif',
+      'map location pin minimal icon gif',
+      'abstract network nodes minimal animation gif'
+    ];
+
+    const keywordMap: Record<string, string> = {
+      office: 'map location pin',
+      offices: 'map location pin',
+      location: 'map location pin',
+      address: 'office building animation',
+      headquarters: 'office building animation',
+      hq: 'office building animation',
+      booking: 'meeting handshake',
+      book: 'meeting handshake',
+      consultation: 'meeting handshake',
+      consult: 'meeting handshake',
+      meeting: 'business discussion',
+      travel: 'airplane flying',
+      flight: 'airplane flying',
+      airplane: 'airplane flying',
+      trip: 'travel map',
+      ceo: 'leadership team icon',
+      founder: 'leadership team icon',
+      about: 'corporate office building icon',
+      company: 'corporate office building icon',
+      organization: 'leadership team icon',
+      organisation: 'leadership team icon',
+      usa: 'usa map technology icon',
+      us: 'usa map technology icon'
+    };
+    const exactFromQuery = (intentText || '').split(/[^a-z0-9]+/).map(w => w.trim()).filter(Boolean).map(w => keywordMap[w] || '').filter(Boolean);
+
+    (async () => {
+      const sq = subjectQueries[subject] ? [...subjectQueries[subject]] : [];
+      for (let i = sq.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [sq[i], sq[j]] = [sq[j], sq[i]]; }
+      const prioritized = [
+        ...exactFromQuery,
+        ...sq,
+        buildQuery(category),
+        buildQuery(category)
+      ];
+      if (await searchBoth(prioritized)) return;
+      if (await searchBoth(strictFallbacks)) return;
+      await searchBoth(subjectQueries.general);
+    })();
+
+    return () => { cancelled = true; };
+  }, [query, answer, related]);
+
+  if (!gif) return null;
+  const onError: React.ReactEventHandler<HTMLImageElement> = (e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; };
+  const img = (<img src={gif.url} alt={gif.title || 'gif'} className="answer-gif rounded-lg" onError={onError} />);
+  return <div className="px-4 mb-4 answer-gif-wrapper">{gif.link ? <a href={gif.link} target="_blank" rel="noopener noreferrer">{img}</a> : img}</div>;
 };
 
 const FileLinksSection: React.FC<{ files: FileLink[] }> = ({ files }) => {
