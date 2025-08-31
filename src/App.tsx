@@ -1762,7 +1762,11 @@ const AnswerGifSmart: React.FC<{ query?: string; answer?: string; related?: Rela
         'cloud server animation icon',
         'devops pipeline animation icon',
         'ai robot arm chip animation icon',
-        'data analytics dashboard minimal icon animation gif'
+        'data analytics dashboard minimal icon animation gif',
+        'usa map technology icon animation gif',
+        'us map technology icon animation gif',
+        'global technology map minimal icon animation gif',
+        'digital transformation minimal icon animation gif'
       ],
       location: [
         'animated world map icon',
