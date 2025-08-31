@@ -1638,7 +1638,13 @@ const AnswerGifSmart: React.FC<{ query?: string; answer?: string; related?: Rela
       general: ['business','technology','network','abstract','process','workflow','collaboration','globe']
     };
 
-    const buildQuery = (cat: Cat) => `${catTokens[cat].slice(0,5).join(' ')} ${primaryKw.slice(0,3).join(' ')} professional clean minimal icon illustration animated gif`;
+    const buildQuery = (cat: Cat) => {
+      const toks = [...catTokens[cat]];
+      for (let i = toks.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [toks[i], toks[j]] = [toks[j], toks[i]]; }
+      const kw = [...primaryKw];
+      for (let i = kw.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [kw[i], kw[j]] = [kw[j], kw[i]]; }
+      return `${toks.slice(0,5).join(' ')} ${kw.slice(0,3).join(' ')} professional clean minimal icon illustration animated gif`;
+    };
 
     const extractSubject = (t: string): Cat | 'payroll' | 'leave' | 'office' | 'hr' | 'meeting' | 'project' | 'engagement' | 'communication' | 'industries' => {
       const s = t.toLowerCase();
@@ -1660,19 +1666,97 @@ const AnswerGifSmart: React.FC<{ query?: string; answer?: string; related?: Rela
     const subject = extractSubject(intentText || text);
 
     const subjectQueries: Record<string, string[]> = {
-      payroll: ['money icon animation gif','salary icon animation gif','payment icon animation gif','invoice icon animation gif'],
-      leave: ['calendar animation gif','vacation calendar icon gif','holiday calendar icon gif'],
-      office: ['map pin animation gif','office building animation gif','world map animation gif'],
-      hr: ['handshake animation gif','hr support icon gif','help desk icon animation gif'],
-      meeting: ['meeting handshake gif','business discussion gif','meeting calendar animation gif','conference room icon gif','video call icon animation gif','communication animation gif'],
-      project: ['project delivery icon animation gif','checklist animation gif','rocket launch minimal icon gif','progress bar animation gif'],
-      engagement: ['teamwork icon gif','collaboration icon animation gif','team collaboration icon animation gif'],
-      communication: ['communication animation gif','chat bubble icon animation gif','message icon animation gif'],
-      industries: ['industry icons animation gif','sectors icon animation gif','gear cogs animation gif','factory icon animation gif'],
-      services: ['technology circuit animation icon','cloud server animation icon','devops pipeline animation icon','ai robot arm chip animation icon'],
-      location: ['animated world map icon','location pin map animation','office building animation loop'],
-      success: ['success checkmark animation icon','celebration confetti animation','trophy badge animation icon'],
-      general: ['globe animation icon','handshake icon animation','team collaboration icon animation']
+      payroll: [
+        'money icon animation gif',
+        'salary icon animation gif',
+        'payment icon animation gif',
+        'invoice icon animation gif',
+        'bank transaction icon animation gif',
+        'wallet coin minimal animation gif'
+      ],
+      leave: [
+        'calendar animation gif',
+        'vacation calendar icon gif',
+        'holiday calendar icon gif',
+        'date picker minimal animation gif',
+        'planner schedule icon gif'
+      ],
+      office: [
+        'map pin animation gif',
+        'office building animation gif',
+        'world map animation gif',
+        'navigation route animation gif',
+        'city skyline minimal animation gif',
+        'globe rotation icon animation gif'
+      ],
+      hr: [
+        'handshake animation gif',
+        'hr support icon gif',
+        'help desk icon animation gif',
+        'customer support headset icon animation gif',
+        'profile id card icon animation gif'
+      ],
+      meeting: [
+        'meeting handshake gif',
+        'business discussion gif',
+        'meeting calendar animation gif',
+        'conference room icon gif',
+        'video call icon animation gif',
+        'communication animation gif',
+        'presentation board icon animation gif'
+      ],
+      project: [
+        'project delivery icon animation gif',
+        'checklist animation gif',
+        'rocket launch minimal icon gif',
+        'progress bar animation gif',
+        'kanban board icon animation gif',
+        'task completed check icon animation gif'
+      ],
+      engagement: [
+        'teamwork icon gif',
+        'collaboration icon animation gif',
+        'team collaboration icon animation gif',
+        'people connect nodes network icon animation gif'
+      ],
+      communication: [
+        'communication animation gif',
+        'chat bubble icon animation gif',
+        'message icon animation gif',
+        'email send paper plane icon animation gif'
+      ],
+      industries: [
+        'industry icons animation gif',
+        'sectors icon animation gif',
+        'gear cogs animation gif',
+        'factory icon animation gif',
+        'manufacturing conveyor belt icon animation gif'
+      ],
+      services: [
+        'technology circuit animation icon',
+        'cloud server animation icon',
+        'devops pipeline animation icon',
+        'ai robot arm chip animation icon',
+        'data analytics dashboard minimal icon animation gif'
+      ],
+      location: [
+        'animated world map icon',
+        'location pin map animation',
+        'office building animation loop',
+        'gps navigation route icon animation gif'
+      ],
+      success: [
+        'success checkmark animation icon',
+        'celebration confetti animation',
+        'trophy badge animation icon',
+        'success ribbon badge icon animation gif'
+      ],
+      general: [
+        'globe animation icon',
+        'handshake icon animation',
+        'team collaboration icon animation',
+        'abstract network nodes animation gif'
+      ]
     };
 
     const scoreMeta = (meta: string, url: string, cat: Cat) => {
@@ -1707,7 +1791,18 @@ const AnswerGifSmart: React.FC<{ query?: string; answer?: string; related?: Rela
       return req.some(k => meta.includes(k));
     };
 
-    const MIN_SCORE = 12;
+    const MIN_SCORE = 10;
+
+    const getHistory = (): string[] => {
+      const w = window as any;
+      if (!Array.isArray(w.__gifHistory)) w.__gifHistory = [] as string[];
+      return w.__gifHistory as string[];
+    };
+    const pushHistory = (u: string) => {
+      const h = getHistory();
+      h.push(u);
+      if (h.length > 12) h.splice(0, h.length - 12);
+    };
 
     const tryTenor = async (q: string): Promise<{url?: string; link?: string; title?: string} | null> => {
       if (!tenorkey) return null;
@@ -1723,9 +1818,13 @@ const AnswerGifSmart: React.FC<{ query?: string; answer?: string; related?: Rela
         })
         .filter((x: any) => x.url && /\.gif(\?|$)/i.test(x.url) && x.score >= MIN_SCORE && matchesRequired(x.meta, subject as string))
         .sort((a: any,b: any) => b.score - a.score);
-        const last = (window as any).__lastGifUrl as string | undefined;
-        const pick = ranked.find((r: any) => r.url !== last) || ranked[0];
-        if (pick) (window as any).__lastGifUrl = pick.url;
+        const history = getHistory();
+        const pool = ranked.filter((r: any) => !history.includes(r.url));
+        const list = pool.length ? pool : ranked;
+        const top = list.slice(0, Math.min(8, list.length));
+        const idx = Math.floor(Math.pow(Math.random(), 1.7) * top.length);
+        const pick = top[idx] || list[0];
+        if (pick) pushHistory(pick.url);
         return pick || null;
       } catch { return null; }
     };
@@ -1744,9 +1843,13 @@ const AnswerGifSmart: React.FC<{ query?: string; answer?: string; related?: Rela
         })
         .filter((x: any) => x.url && /\.gif(\?|$)/i.test(x.url) && x.score >= MIN_SCORE && matchesRequired(x.meta, subject as string))
         .sort((a: any,b: any) => b.score - a.score);
-        const last = (window as any).__lastGifUrl as string | undefined;
-        const pick = ranked.find((r: any) => r.url !== last) || ranked[0];
-        if (pick) (window as any).__lastGifUrl = pick.url;
+        const history = getHistory();
+        const pool = ranked.filter((r: any) => !history.includes(r.url));
+        const list = pool.length ? pool : ranked;
+        const top = list.slice(0, Math.min(8, list.length));
+        const idx = Math.floor(Math.pow(Math.random(), 1.7) * top.length);
+        const pick = top[idx] || list[0];
+        if (pick) pushHistory(pick.url);
         return pick || null;
       } catch { return null; }
     };
@@ -1768,7 +1871,10 @@ const AnswerGifSmart: React.FC<{ query?: string; answer?: string; related?: Rela
       'business teamwork animation gif',
       'office building gif',
       'technology innovation gif',
-      'customer support animation gif'
+      'customer support animation gif',
+      'globe rotation minimal icon gif',
+      'map location pin minimal icon gif',
+      'abstract network nodes minimal animation gif'
     ];
 
     const keywordMap: Record<string, string> = {
@@ -1791,9 +1897,12 @@ const AnswerGifSmart: React.FC<{ query?: string; answer?: string; related?: Rela
     const exactFromQuery = (intentText || '').split(/[^a-z0-9]+/).map(w => w.trim()).filter(Boolean).map(w => keywordMap[w] || '').filter(Boolean);
 
     (async () => {
+      const sq = subjectQueries[subject] ? [...subjectQueries[subject]] : [];
+      for (let i = sq.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [sq[i], sq[j]] = [sq[j], sq[i]]; }
       const prioritized = [
         ...exactFromQuery,
-        ...(subjectQueries[subject] || []),
+        ...sq,
+        buildQuery(category),
         buildQuery(category)
       ];
       if (await searchBoth(prioritized)) return;
