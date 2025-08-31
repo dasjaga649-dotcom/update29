@@ -1810,7 +1810,11 @@ const AnswerGifSmart: React.FC<{ query?: string; answer?: string; related?: Rela
       engagement: ['team','teamwork','collaboration'],
       communication: ['communication','chat','message','email','support'],
       industries: ['industry','factory','gear','cog','cogs','sectors','sector','icons','grid'],
-      contact: ['phone','call','email','mail','envelope','support','headset','contact']
+      contact: ['phone','call','email','mail','envelope','support','headset','contact'],
+      services: ['technology','server','cloud','devops','ai','code','network','laptop'],
+      success: ['success','checkmark','trophy','confetti','celebration','badge'],
+      general: ['business','technology','network','process','workflow','collaboration','globe','office','corporate'],
+      about: ['company','office','team','leadership','corporate','organization']
     };
     const matchesRequired = (meta: string, subj: string) => {
       const req = requiredBySubject[subj] || [];
