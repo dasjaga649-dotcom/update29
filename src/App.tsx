@@ -1845,7 +1845,7 @@ const AnswerGifSmart: React.FC<{ query?: string; answer?: string; related?: Rela
           const score = scoreMeta(meta, url, category);
           return { url, link: it?.itemurl as string | undefined, title: it?.content_description || it?.h1_title || 'gif', score, meta };
         })
-        .filter((x: any) => x.url && /\.gif(\?|$)/i.test(x.url) && x.score >= MIN_SCORE && matchesRequired(x.meta, subject as string) && !hasBranding(x.meta) && !hasBranding(x.link || ''))
+        .filter((x: any) => x.url && /\.gif(\?|$)/i.test(x.url) && x.score >= MIN_SCORE && matchesRequired(x.meta, subject as string) && !hasBranding(x.meta) && !hasBranding(x.link || '') && (wantsCharts || !hasCharts(x.meta)))
         .sort((a: any,b: any) => b.score - a.score);
         const history = getHistory();
         const pool = ranked.filter((r: any) => !history.includes(r.url));
@@ -1870,7 +1870,7 @@ const AnswerGifSmart: React.FC<{ query?: string; answer?: string; related?: Rela
           const score = scoreMeta(meta, url, category);
           return { url, link: it?.url as string | undefined, title: it?.title || 'gif', score, meta };
         })
-        .filter((x: any) => x.url && /\.gif(\?|$)/i.test(x.url) && x.score >= MIN_SCORE && matchesRequired(x.meta, subject as string) && !hasBranding(x.meta) && !hasBranding(x.link || ''))
+        .filter((x: any) => x.url && /\.gif(\?|$)/i.test(x.url) && x.score >= MIN_SCORE && matchesRequired(x.meta, subject as string) && !hasBranding(x.meta) && !hasBranding(x.link || '') && (wantsCharts || !hasCharts(x.meta)))
         .sort((a: any,b: any) => b.score - a.score);
         const history = getHistory();
         const pool = ranked.filter((r: any) => !history.includes(r.url));
