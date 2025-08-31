@@ -1670,6 +1670,7 @@ const AnswerGifSmart: React.FC<{ query?: string; answer?: string; related?: Rela
       if (/(office|location|address|headquarters|hq|branch|map|route|pin|directions)/.test(s)) return 'office';
       if (/(^|\b)(hr|human resources)\b|policy|help|support/.test(s)) return 'hr';
       if (/(meeting|calendar|schedule|appointment|call|conference|consult|consultation)/.test(s)) return 'meeting';
+      if (/(contact|phone|email|reach|connect|get in touch|call us)/.test(s)) return 'contact';
       if (/(industry|industries|sector|sectors|domain|domains)/.test(s)) return 'industries';
       if (/(project|delivery|deadline|milestone|release|deployment)/.test(s)) return 'project';
       if (/(engagement|culture|team building|morale|recognition)/.test(s)) return 'engagement';
