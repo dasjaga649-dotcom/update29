@@ -1792,7 +1792,8 @@ const AnswerGifSmart: React.FC<{ query?: string; answer?: string; related?: Rela
       if (noisyOrCasual.some(k => meta.includes(k))) score -= 60;
       catTokens[cat].forEach(k => { if (meta.includes(k)) score += 3; });
       if (/(professional|clean|minimal|icon|illustration|diagram|flat|outline|line|animation|loop)/.test(meta)) score += 8;
-      if (/(text|caption|meme|quote)/.test(meta)) score -= 12;
+      if (/(abstract|pattern|texture|kaleidoscope|psychedelic|trippy|glitter|neon)/.test(meta)) score -= 35;
+      if (/(text|caption|meme|quote)/.test(meta)) score -= 25;
       return score;
     };
 
