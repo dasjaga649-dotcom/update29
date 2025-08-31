@@ -1663,7 +1663,7 @@ const AnswerGifSmart: React.FC<{ query?: string; answer?: string; related?: Rela
       return `${toks.slice(0,5).join(' ')} ${kw.slice(0,3).join(' ')} professional clean minimal icon illustration animated gif`;
     };
 
-    const extractSubject = (t: string): Cat | 'payroll' | 'leave' | 'office' | 'hr' | 'meeting' | 'project' | 'engagement' | 'communication' | 'industries' => {
+    const extractSubject = (t: string): Cat | 'payroll' | 'leave' | 'office' | 'hr' | 'meeting' | 'project' | 'engagement' | 'communication' | 'industries' | 'contact' => {
       const s = t.toLowerCase();
       if (/(payroll|salary|salaries|compensation|payslip|pay slip|payment|invoice)/.test(s)) return 'payroll';
       if (/(leave|vacation|holiday|pto|time off)/.test(s)) return 'leave';
