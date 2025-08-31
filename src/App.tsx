@@ -1631,6 +1631,14 @@ const AnswerGifSmart: React.FC<{ query?: string; answer?: string; related?: Rela
       return irrelevant.some(k => t.includes(k));
     };
 
+    const hasBranding = (s?: string) => {
+      const t = (s || '').toLowerCase();
+      if (!t) return false;
+      if (/(logo|watermark|brand|branding|sponsor|sponsored|copyright|trademark|tm)/.test(t)) return true;
+      if (/\b[a-z0-9-]+\.(com|net|org|io|ai|co|in)\b/.test(t)) return true;
+      return false;
+    };
+
     const catTokens: Record<Cat, string[]> = {
       location: ['map','globe','world map','location pin','marker','office building','city skyline','navigation','route','airplane','plane','airport','suitcase','teamwork','handshake','meeting'],
       services: ['technology','circuit','code','server','cloud','pipeline','robot arm','ai chip','data','dashboard','network','laptop','shield','monitor'],
