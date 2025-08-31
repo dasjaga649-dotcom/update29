@@ -1652,7 +1652,7 @@ const AnswerGifSmart: React.FC<{ query?: string; answer?: string; related?: Rela
       location: ['map','globe','world map','location pin','marker','office building','city skyline','navigation','route','airplane','plane','airport','suitcase','teamwork','handshake','meeting'],
       services: ['technology','circuit','code','server','cloud','pipeline','robot arm','ai chip','data','dashboard','network','laptop','shield','monitor'],
       success: ['celebration','confetti','fireworks','checkmark','success badge','trophy','ribbon','party popper'],
-      general: ['business','technology','network','abstract','process','workflow','collaboration','globe']
+      general: ['business','technology','network','process','workflow','collaboration','globe','corporate','office building']
     };
 
     const buildQuery = (cat: Cat) => {
