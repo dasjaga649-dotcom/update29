@@ -1632,10 +1632,19 @@ const AnswerGifSmart: React.FC<{ query?: string; answer?: string; related?: Rela
     };
 
     const hasBranding = (s?: string) => {
-      const t = (s || '').toLowerCase();
+      const raw = s || '';
+      const t = raw.toLowerCase();
       if (!t) return false;
       if (/(logo|watermark|brand|branding|sponsor|sponsored|copyright|trademark|tm)/.test(t)) return true;
-      if (/\b[a-z0-9-]+\.(com|net|org|io|ai|co|in)\b/.test(t)) return true;
+      try {
+        const u = new URL(raw);
+        const host = (u.hostname || '').toLowerCase();
+        if (host.includes('giphy.com') || host.includes('tenor.com')) return false;
+        return true; // any other external domain implies branding
+      } catch {
+        // Not a valid URL string; fall back to regex but ignore giphy/tenor mentions
+        if (/\b(?!(?:giphy|tenor)\.)[a-z0-9-]+\.(com|net|org|io|ai|co|in)\b/.test(t)) return true;
+      }
       return false;
     };
 
