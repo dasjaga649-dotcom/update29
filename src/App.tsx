@@ -1943,7 +1943,9 @@ const AnswerGifSmart: React.FC<{ query?: string; answer?: string; related?: Rela
       about: 'corporate office building icon',
       company: 'corporate office building icon',
       organization: 'leadership team icon',
-      organisation: 'leadership team icon'
+      organisation: 'leadership team icon',
+      usa: 'usa map technology icon',
+      us: 'usa map technology icon'
     };
     const exactFromQuery = (intentText || '').split(/[^a-z0-9]+/).map(w => w.trim()).filter(Boolean).map(w => keywordMap[w] || '').filter(Boolean);
 
