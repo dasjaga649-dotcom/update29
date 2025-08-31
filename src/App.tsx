@@ -1620,7 +1620,7 @@ const AnswerGifSmart: React.FC<{ query?: string; answer?: string; related?: Rela
 
     const banned = ['person','man','woman','men','women','girl','boy','kid','baby','face','selfie','actor','actress','celebrity','human','crowd','kiss','dance','dancing','hug','wedding','party','football','cricket','basketball','reaction','meme','fail','when you','me:','her:','him:','zombie','brain','cat','dog','glitch','distort','distortion','noisy','noise','static','grain','datamosh','matrix','error','404','bug','broken','corrupt','corrupted','scanline','hacker','hack','leak','malware','virus','bloody','gore','nsfw','explicit','nudity','nude','sexy','thirst','twerk','prank','heart','love','valentine','cute','kawaii','anime','manga','sakura','cherry blossom','festival','logo','watermark','brand','branding','sponsor','sponsored','copyright','trademark','tm'];
     const irrelevant = ['meme','reaction','fail','wtf','omg','lol','lmao','vine'];
-    const noisyOrCasual = ['song','lyrics','music','audio','tiktok','reel','shorts','cartoon','character','emoji','sticker','funny','yeah','oh yeah','yolo','prank','comic','subtitle','subtitles','caption','install','subscribe','welcome','click','download','promo','advert','ad','commercial','intro'];
+    const noisyOrCasual = ['song','lyrics','music','audio','tiktok','reel','shorts','cartoon','character','emoji','sticker','funny','yeah','oh yeah','yolo','prank','comic','subtitle','subtitles','caption','typography','letters','font','word','title','install','subscribe','welcome','click','download','promo','advert','ad','commercial','intro','fun','kaleidoscope','trippy','psychedelic','glitter','neon','pattern','texture'];
 
     const isBanned = (s?: string) => {
       const t = (s || '').toLowerCase();
