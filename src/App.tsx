@@ -1606,15 +1606,16 @@ const AnswerGifSmart: React.FC<{ query?: string; answer?: string; related?: Rela
 
     const base = (query && query.trim()) || (answer || '').slice(0, 200);
     const text = `${base} ${(related || []).map(r => `${r.title} ${r.url}`).join(' ')}`.toLowerCase();
+    const intentText = (query || '').toLowerCase();
 
-    const isLocation = /(\boffice|offices|location|address|headquarters|\bhq\b|branch|where|map|directions|route|campus|city|country|state|bengaluru|bangalore|delhi|mumbai|london|new york)/i.test(text);
-    const isSuccess = /(success|successful|booked|booking|confirmed|confirmation|done|completed|achieved|congrats|congratulations|win|victory|approved)/i.test(text);
-    const isServices = /(service|services|ai|artificial intelligence|machine learning|ml|devops|cloud|kubernetes|sre|hr|human resources|recruit|hiring|staffing|consulting|ecommerce|analytics|data|software|app|development|website|web|mobile|it|security|network|industry|industries|sector|sectors|domain|domains)/i.test(text);
+    const isLocation = /(\boffice|offices|location|address|headquarters|\bhq\b|branch|where|map|directions|route|campus|city|country|state|bengaluru|bangalore|delhi|mumbai|london|new york)/i.test(intentText || text);
+    const isSuccess = /(success|successful|booked|booking|confirmed|confirmation|done|completed|achieved|congrats|congratulations|win|victory|approved)/i.test(intentText || text);
+    const isServices = /(service|services|ai|artificial intelligence|machine learning|ml|devops|cloud|kubernetes|sre|hr|human resources|recruit|hiring|staffing|consulting|ecommerce|analytics|data|software|app|development|website|web|mobile|it|security|network|industry|industries|sector|sectors|domain|domains)/i.test(intentText || text);
 
     type Cat = 'location' | 'services' | 'success' | 'general';
     const category: Cat = isSuccess ? 'success' : isLocation ? 'location' : isServices ? 'services' : 'general';
 
-    const stop = new Set(['the','a','an','and','or','for','of','to','is','in','on','with','at','by','from','about','this','that','what','which','who','how','are','our']);
+    const stop = new Set(['the','a','an','and','or','for','of','to','is','in','on','with','at','by','from','about','this','that','what','which','who','how','are','our','hutech','humantech','solutions','solution','private','limited','inc','llc','pvt','ltd','company','brand','logo','logos','contact']);
     const primaryKw = base.toLowerCase().split(/[^a-z0-9]+/).filter(w => w && w.length > 2 && !stop.has(w)).slice(0, 6);
 
     const banned = ['person','man','woman','men','women','girl','boy','kid','baby','face','selfie','actor','actress','celebrity','human','crowd','kiss','dance','dancing','hug','wedding','party','football','cricket','basketball','reaction','meme','fail','when you','me:','her:','him:','zombie','brain','cat','dog','glitch','distort','distortion','noisy','noise','static','grain','datamosh','matrix','error','404','bug','broken','corrupt','corrupted','scanline','hacker','hack','leak','malware','virus','bloody','gore','nsfw','explicit','nudity','nude','sexy','thirst','twerk','prank'];
@@ -1656,7 +1657,7 @@ const AnswerGifSmart: React.FC<{ query?: string; answer?: string; related?: Rela
       return 'general';
     };
 
-    const subject = extractSubject(text);
+    const subject = extractSubject(intentText || text);
 
     const subjectQueries: Record<string, string[]> = {
       payroll: ['money icon animation gif','salary icon animation gif','payment icon animation gif','invoice icon animation gif'],
@@ -1720,7 +1721,7 @@ const AnswerGifSmart: React.FC<{ query?: string; answer?: string; related?: Rela
           const score = scoreMeta(meta, url, category);
           return { url, link: it?.itemurl as string | undefined, title: it?.content_description || it?.h1_title || 'gif', score, meta };
         })
-        .filter((x: any) => x.url && x.score >= MIN_SCORE && matchesRequired(x.meta, subject as string))
+        .filter((x: any) => x.url && /\.gif(\?|$)/i.test(x.url) && x.score >= MIN_SCORE && matchesRequired(x.meta, subject as string))
         .sort((a: any,b: any) => b.score - a.score);
         const last = (window as any).__lastGifUrl as string | undefined;
         const pick = ranked.find((r: any) => r.url !== last) || ranked[0];
@@ -1741,7 +1742,7 @@ const AnswerGifSmart: React.FC<{ query?: string; answer?: string; related?: Rela
           const score = scoreMeta(meta, url, category);
           return { url, link: it?.url as string | undefined, title: it?.title || 'gif', score, meta };
         })
-        .filter((x: any) => x.url && x.score >= MIN_SCORE && matchesRequired(x.meta, subject as string))
+        .filter((x: any) => x.url && /\.gif(\?|$)/i.test(x.url) && x.score >= MIN_SCORE && matchesRequired(x.meta, subject as string))
         .sort((a: any,b: any) => b.score - a.score);
         const last = (window as any).__lastGifUrl as string | undefined;
         const pick = ranked.find((r: any) => r.url !== last) || ranked[0];
