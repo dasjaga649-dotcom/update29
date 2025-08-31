@@ -1780,7 +1780,14 @@ const AnswerGifSmart: React.FC<{ query?: string; answer?: string; related?: Rela
         'globe animation icon',
         'handshake icon animation',
         'team collaboration icon animation',
-        'abstract network nodes animation gif'
+        'corporate office building icon animation gif',
+        'business network nodes animation gif'
+      ],
+      about: [
+        'corporate office building icon animation gif',
+        'leadership team icon animation gif',
+        'company organization people icons animation gif',
+        'executive briefcase minimal icon animation gif'
       ]
     };
 
